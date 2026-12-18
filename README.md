@@ -18,6 +18,7 @@ A mobile-first fitness and nutrition web app. Log workouts, follow a personal pl
 - **Weekly recap:** a summary of last week, coach's notes, and the plan adjusts if the week felt too hard or too easy.
 - **Share cards:** images of a finished workout, your streak or your week, ready for stories.
 - **Look and feel:** illustrated workout covers, nested activity rings, a streak flame that grows, a header that changes with the time of day, rolling numbers, swipeable tabs, and a full-screen celebration for new records.
+- **Juice:** particle bursts and rising combo notes when you tick sets, calorie chips that fly into your rings, a water splash, ring bursts when goals are hit, a streak flare, badge coin flips, pull to refresh, flick-to-close sheets, card tilt, tab icon flourishes and a GO punch after rest. Sounds and vibration can be switched off in Goals.
 - **Themes:** auto, light or dark mode and four accent colours (coral, ocean, forest, violet).
 - **Works offline** once loaded.
 
