@@ -5,7 +5,9 @@ A mobile-first fitness and nutrition web app. Log workouts, follow a personal pl
 ## Features
 
 - **Personal plan:** six quick questions (goal, body stats, activity, training days, equipment, diet) set daily calorie and protein targets (Mifflin-St Jeor) and build a weekly workout schedule and meal plan.
-- **Guided workouts:** 8 ready-made workouts plus a custom builder. Tick off sets, use the automatic rest timer, and finish with a celebration.
+- **Guided workouts:** 14 ready-made workouts (strength, HIIT, Tabata, running intervals, yoga, mobility) plus a custom builder. Tick off sets, use the automatic rest timer, and finish with a celebration.
+- **Exercise guides:** 44 exercises with an animated figure, form cues, target muscles and one-tap swaps for similar moves.
+- **Timers:** interval, Tabata and EMOM timers with beeps, vibration and the screen kept awake. Timed sets in workouts start a countdown and tick themselves off.
 - **Progressive overload:** each exercise is prefilled from last time, with a small suggested increase when you hit every rep.
 - **Personal records and badges:** new records are celebrated, and there are 12 badges to unlock.
 - **Nutrition:** a food log for each meal with about 40 common foods, custom foods, and 3 meal plans scaled to your calorie target.
