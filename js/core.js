@@ -6,6 +6,7 @@ const dkey=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.get
 const parseKey=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const uid=()=>Math.random().toString(36).slice(2,9);
+const exName=n=>String(n).replace(' (sec)','');
 const fmtT=s=>Math.floor(s/60)+':'+pad(Math.floor(s%60));
 const DAYS=['S','M','T','W','T','F','S'];
 const vib=n=>{try{if(window.S_ON?.haptics!==false)navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
@@ -74,6 +75,8 @@ const MEALS=['Breakfast','Lunch','Dinner','Snacks'];
 /* ---------- state ---------- */
 const KEY='pulse.v1';
 const fresh=()=>({settings:{name:'',kcal:2100,protein:140,weekly:4,targetWeight:75,unit:'kg'},custom:[],sessions:[],food:[],weights:[],best:0,demo:false});
+// Fresh data that keeps the person's display settings. keepSetup also keeps their choice to skip setup (used by Start fresh).
+function freshKeep(o,keepSetup){const n=fresh(),g=o?.settings||{};['name','unit','theme','accent','sound','haptics'].forEach(k=>{if(g[k]!==undefined)n.settings[k]=g[k]});if(keepSetup){['obSkipped','planPromptOff'].forEach(k=>{if(o[k])n[k]=o[k]})}return n}
 let S;
 function syncToggles(){window.S_ON={haptics:S.settings.haptics!==false}}
 function save(){syncToggles();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -94,7 +97,8 @@ function seedDemo(){
 /* ---------- derived ---------- */
 const dayFood=k=>S.food.filter(f=>f.date===k);
 const sum=(a,p)=>a.reduce((s,x)=>s+(+x[p]||0),0);
-const active=k=>S.sessions.some(s=>s.date===k)||S.food.some(f=>f.date===k)||(S.water?.[k]>0)||(S.habitLog?.[k]?.length>0);
+// Food only keeps a streak alive if it was logged on that day (entries without `at` predate this check and count).
+const active=k=>S.sessions.some(s=>s.date===k)||S.food.some(f=>f.date===k&&(!f.at||f.at===k))||(S.water?.[k]>0)||(S.habitLog?.[k]?.length>0);
 function streakInfo(){
   let d=new Date(),cur=0;const frozen=new Set(),usedWk=new Set();if(!active(dkey(d)))d=addDays(d,-1);
   for(;;){const k=dkey(d);if(active(k)){cur++;d=addDays(d,-1);continue}

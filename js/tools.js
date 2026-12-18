@@ -50,6 +50,13 @@ function restoreText(txt){try{const o=JSON.parse(txt);if(!o||!o.settings||!Array
 document.addEventListener('change',e=>{if(e.target.id==='restoreFile'){const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>restoreText(r.result);r.readAsText(f);e.target.value=''}});
 function backupDue(){const n=S.sessions.length+S.food.length;if(S.demo||n<10)return false;if(S.backupNag===dkey(weekStart()))return false;if(!S.lastBackup)return true;return (Date.now()-parseKey(S.lastBackup))/864e5>=7}
 async function askPersist(){try{if(navigator.storage?.persist&&!window.claude?.hot){const already=await navigator.storage.persisted();const ok=already||await navigator.storage.persist();if(ok!==!!S.persisted){S.persisted=ok;save()}}}catch(e){}}
+/* ---------- install ---------- */
+let installEvt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(tab==='goals')rGoals()});
+addEventListener('appinstalled',()=>{installEvt=null;toast('Pulse is on your home screen');if(tab==='goals')rGoals()});
+function installCard(){if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return '';const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  return `<div class="card"><h2>Add to home screen</h2>${installEvt?`<p class="muted" style="margin:0 0 12px">Open Pulse from your home screen like an app, even offline.</p><button class="btn wide" data-act="install">Install Pulse</button>`:ios?`<p class="muted" style="margin:0">In Safari, tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</p>`:`<p class="muted" style="margin:0">In Chrome, open the menu (three dots) and choose <b>Add to Home screen</b> or <b>Install app</b>.</p>`}</div>`}
+async function doInstall(){if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;rGoals()}
 /* ---------- theme ---------- */
 const ACCENTS={coral:['#ff5a36','#ff8a3d','Coral'],ocean:['#1c7ed6','#22b8cf','Ocean'],forest:['#2b8a3e','#74b816','Forest'],violet:['#7048e8','#c26dd9','Violet']};
 const rootTheme=document.documentElement.dataset.theme||'';
@@ -98,14 +105,20 @@ function tmLoop(t){
 function closeTimer(){TM=null;cancelAnimationFrame(tmRAF);$('#tmr').classList.remove('on');if(!live){document.body.style.overflow='';keepAwake(false)}}
 function intervalPhases(c,label='Work'){const ph=[{k:'prep',s:5,label:'Get ready'}];for(let r=1;r<=c.rounds;r++){ph.push({k:'work',s:c.work,label,round:r});if(c.rest&&r<c.rounds)ph.push({k:'rest',s:c.rest,label:'Rest',round:r})}return ph}
 function emomPhases(c){const ph=[{k:'prep',s:5,label:'Get ready'}];for(let r=1;r<=c.rounds;r++)ph.push({k:'work',s:c.work,label:'Go',round:r});return ph}
-function timedSet(i,j){const n=live.names[i],st=live.sets[i][j],sec=+st.r||30;runTimer([{k:'prep',s:3,label:'Get ready'},{k:'work',s:sec,label:n.replace(' (sec)','')}],`Set ${j+1}`,()=>{if(!live)return;st.done=true;const b=$(`[data-tick="${i}.${j}"]`);b&&b.classList.add('on');sprog();const w=allWorkouts().find(x=>x.id===live.id);startRest(w.tag==='Cardio'||w.tag==='Quick'?20:30)})}
+function timedSet(i,j){const n=live.names[i],st=live.sets[i][j],sec=+st.r||30;runTimer([{k:'prep',s:3,label:'Get ready'},{k:'work',s:sec,label:n.replace(' (sec)','')}],`Set ${j+1}`,()=>{if(!live)return;st.done=true;saveLive();const b=$(`[data-tick="${i}.${j}"]`);b&&b.classList.add('on');sprog();const w=allWorkouts().find(x=>x.id===live.id);startRest(w.tag==='Cardio'||w.tag==='Quick'?20:30)})}
 
 /* ---------- workout session ---------- */
-let live=null,tick=null,restLeft=0,restTick=null;
+let live=null,tick=null,restEnd=0,restTick=null;
+// The live session is saved on every change so a reload or Android closing the tab doesn't lose it.
+const LIVE_KEY='pulse.live';
+function saveLive(){try{if(live)localStorage.setItem(LIVE_KEY,JSON.stringify({id:live.id,t0:live.t0,names:live.names,sets:live.sets}));else localStorage.removeItem(LIVE_KEY)}catch(e){}}
+// Bodyweight exercises have no weight in the catalogue; returns undefined for names it doesn't know.
+function defKg(n){let k;LIB.forEach(w=>w.ex.forEach(e=>{if(e[0]===n)k=Math.max(k||0,e[3])}));return k}
 function startWorkout(id,restore){
   const w=allWorkouts().find(x=>x.id===id);if(!w)return;
   if(!restore){const sug=w.ex.map(suggest);live={id,t0:Date.now(),names:w.ex.map(e=>e[0]),sets:w.ex.map((e,i)=>sug[i].sets||[...Array(e[1])].map(()=>({r:e[2],kg:e[3],done:false})))}}
   else{live=restore;live.names=live.names||w.ex.map(e=>e[0])}
+  saveLive();
   const s=$('#sess');
   s.innerHTML=`<header><div class="row"><button class="btn sm" style="background:rgba(255,255,255,.15)" data-act="quit">Close</button><button class="btn sm" data-act="finish">Finish</button></div>
    <h2 style="margin-top:14px">${esc(w.name)}</h2><div class="clock" id="clock">0:00</div><div class="sbar"><i id="sprog"></i></div></header>
@@ -121,35 +134,40 @@ function exBlock(w,i){
     <div><h3 style="margin:0">${esc(n.replace(' (sec)',''))}</h3><button class="howto" data-guide="${esc(n)}" data-slot="${i}">How to · Swap</button></div></div>
     ${sg.note?`<p class="last">${sg.note}</p>`:''}${S.prs?.[n]?`<p class="last">Record: ${fmtPR(S.prs[n])}</p>`:''}
     <div class="sethead"><span>Set</span><span>${sec?'Seconds':'Reps'}</span><span>${sec?'Timer':wU()}</span><span>Done</span></div>
-    ${live.sets[i].map((st,j)=>`<div class="set"><span class="n">${j+1}</span><input type="number" inputmode="numeric" value="${st.r}" data-si="${i}.${j}.r" aria-label="${sec?'Seconds':'Reps'}">${sec?`<button class="btn alt sm" style="min-height:44px" data-tset="${i}.${j}">▶ Start</button>`:`<input type="number" inputmode="decimal" value="${st.kg===''?'':toW(st.kg)}" data-si="${i}.${j}.kg" aria-label="Weight">`}<button class="tick ${st.done?'on':''}" data-tick="${i}.${j}" aria-label="Mark set done">${icon.check}</button></div>`).join('')}</div>`;
+    ${live.sets[i].map((st,j)=>`<div class="set"><span class="n">${j+1}</span><input type="number" inputmode="numeric" value="${st.r}" data-si="${i}.${j}.r" aria-label="${sec?'Seconds':'Reps'}">${sec?`<button class="btn alt sm" style="min-height:44px" data-tset="${i}.${j}">▶ Start</button>`:`<input type="number" inputmode="decimal" value="${st.kg===''||!+st.kg?'':toW(st.kg)}" placeholder="–" data-si="${i}.${j}.kg" aria-label="Weight in ${wU()}">`}<button class="tick ${st.done?'on':''}" data-tick="${i}.${j}" aria-label="Mark set done">${icon.check}</button></div>`).join('')}</div>`;
 }
 function swapEx(i,n){
   const w=allWorkouts().find(x=>x.id===live.id),was=live.names[i];live.names[i]=n;
-  const L=lastFor(n);live.sets[i]=live.sets[i].map((x,j)=>{const l=L&&(L.sets[j]||L.sets.at(-1));return l?{r:l.r,kg:l.kg,done:false}:{r:isSec(n)?(isSec(was)?x.r:30):(isSec(was)?10:x.r),kg:isSec(n)?0:x.kg,done:false}});
+  const L=lastFor(n);live.sets[i]=live.sets[i].map((x,j)=>{const l=L&&(L.sets[j]||L.sets.at(-1));const dk=defKg(n);return l?{r:l.r,kg:l.kg,done:false}:{r:isSec(n)?(isSec(was)?x.r:30):(isSec(was)?10:x.r),kg:isSec(n)?0:dk!==undefined?dk:x.kg,done:false}});saveLive();
   $('#ex'+i).outerHTML=exBlock(w,i);animateFigure($('#ex'+i+' .fig'));closeSheet();sprog();toast(`Swapped to ${n.replace(' (sec)','')}`);
 }
 function sprog(){const all=live.sets.flat(),d=all.filter(x=>x.done).length;$('#sprog').style.width=(d/all.length*100)+'%'}
-function closeSession(){live=null;clearInterval(tick);stopRest();keepAwake(false);$('#sess').classList.remove('on');document.body.style.overflow=''}
+function closeSession(){live=null;saveLive();clearInterval(tick);stopRest();keepAwake(false);$('#sess').classList.remove('on');document.body.style.overflow=''}
 function finishWorkout(){
   const w=allWorkouts().find(x=>x.id===live.id),all=live.sets.flat(),done=all.filter(x=>x.done);
   if(!done.length){toast('Tick at least one set first');return}
   const dur=Math.max(60,Math.round((Date.now()-live.t0)/1000));
   const ex=w.ex.map((e,i)=>({n:live.names?.[i]||e[0],sets:live.sets[i].filter(x=>x.done).map(x=>({r:+x.r||0,kg:+x.kg||0}))})).filter(e=>e.sets.length);
   const ses={id:uid(),date:dkey(),ts:Date.now(),name:w.name,tid:w.id,dur,sets:done.length,vol:Math.round(done.reduce((a,x)=>a+(+x.r||0)*(+x.kg||0),0)),ex};
-  const prs=newPRs(ex,ses.date);S.prCount=(S.prCount||0)+prs.length;
+  const allPR=newPRs(ex,ses.date),prs=allPR.filter(p=>!p.first);S.prCount=(S.prCount||0)+allPR.length;
   S.sessions.push(ses);save();closeSession();confetti();vib([20,40,20]);
   const st=streakInfo(),bdg=checkBadges(true);
-  const showSheet=()=>openSheet(`<div class="trophy"><b>Nice work!</b><p>${esc(w.name)} done in ${fmtT(dur)}.</p></div><p class="motto">${esc(MOTTO[Math.random()*MOTTO.length|0]({wk:S.sessions.filter(x=>parseKey(x.date)>=weekStart()).length,vol:ses.vol,st:st.cur,t:fmtT(dur),n:S.sessions.length,sets:ses.sets}))}</p><div class="kpis"><div class="kpi thump" style="animation-delay:.35s"><b data-count="${ses.sets}">0</b><span>sets</span></div><div class="kpi thump" style="animation-delay:.6s"><b data-count="${volD(ses.vol)}">0</b><span>${wU()} lifted</span></div><div class="kpi thump" style="animation-delay:.85s"><b data-count="${st.cur}">0</b><span>day streak</span></div></div>${prs.length?`<div class="prs"><h3>New personal records</h3>${prs.map(p=>`<div class="prrow"><span>${icon.trophy.replace('<svg','<svg class="ico" style="color:var(--hot)"')} ${esc(p.n)}</span><b>${fmtPR(p)}</b></div>`).join('')}</div>`:''}${bdg.length?`<div class="badges" style="margin-bottom:14px">${bdg.map(b=>medal(b,true)).join('')}</div>`:''}<div class="g2"><button class="btn alt" data-share="workout">Share</button><button class="btn" data-act="close">Done</button></div>`);
+  const showSheet=()=>openSheet(`<div class="trophy"><b>Nice work!</b><p>${esc(w.name)} done in ${fmtT(dur)}.</p></div><p class="motto">${esc(MOTTO[Math.random()*MOTTO.length|0]({wk:S.sessions.filter(x=>parseKey(x.date)>=weekStart()).length,vol:ses.vol,st:st.cur,t:fmtT(dur),n:S.sessions.length,sets:ses.sets}))}</p><div class="kpis"><div class="kpi thump" style="animation-delay:.35s"><b data-count="${ses.sets}">0</b><span>sets</span></div><div class="kpi thump" style="animation-delay:.6s"><b data-count="${volD(ses.vol)}">0</b><span>${wU()} lifted</span></div><div class="kpi thump" style="animation-delay:.85s"><b data-count="${st.cur}">0</b><span>day streak</span></div></div>${prs.length?`<div class="prs"><h3>New personal records</h3>${prs.map(p=>`<div class="prrow"><span>${icon.trophy.replace('<svg','<svg class="ico" style="color:var(--hot)"')} ${esc(exName(p.n))}</span><b>${fmtPR(p)}</b></div>`).join('')}</div>`:''}${bdg.length?`<div class="badges" style="margin-bottom:14px">${bdg.map(b=>medal(b,true)).join('')}</div>`:''}<div class="g2"><button class="btn alt" data-share="workout">Share</button><button class="btn" data-act="close">Done</button></div>`);
   const show=()=>{showSheet();$$('#sheet .thump').forEach((k,i)=>setTimeout(()=>{const b=k.querySelector('[data-count]');countUp(b,+b.dataset.count);vib(14);beep(300+i*120,.06)},350+i*250))};
   if(prs.length)celebrate(prs,show);else show();
   if([25,50,100,250].includes(S.sessions.length))setTimeout(()=>{fireworks(8);toast(`Workout number ${S.sessions.length}! Incredible.`)},800);
   render();
 }
 function celebrate(prs,then){const el=document.createElement('div');el.className='celebrate';el.innerHTML=`<div class="tro">${icon.trophy.replace('<svg','<svg width="120" height="120" style="color:#fff"')}</div><h2>New record${prs.length>1?'s':''}!</h2>${prs.slice(0,3).map(p=>`<p>${esc(p.n.replace(' (sec)',''))}</p><b>${fmtPR(p)}</b>`).join('')}<p style="opacity:.7;font-size:14px;margin-top:14px">Tap to continue</p>`;document.body.appendChild(el);vib([30,50,30,50,80]);beep(784,.12);setTimeout(()=>beep(1046,.2),140);setTimeout(confetti,200);let done=false;const fin=()=>{if(done)return;done=true;el.style.transition='opacity .3s';el.style.opacity='0';setTimeout(()=>el.remove(),300);then()};el.addEventListener('click',fin);setTimeout(fin,2600)}
-function startRest(sec){restLeft=sec;$('#rest').classList.add('on');$('#restT').textContent=fmtT(restLeft);clearInterval(restTick);$('#rest').classList.remove('pulse');restTick=setInterval(()=>{restLeft--;$('#restT').textContent=fmtT(Math.max(restLeft,0));if(restLeft<=3&&restLeft>0){$('#rest').classList.add('pulse');beep(700,.06);vib(25)}if(restLeft<=0){vib([60,60,60]);beep(1046,.2);stopRest();goPunch()}},1000)}
+// Counts against the clock, so a phone that slows timers with the screen off still ends rest on time.
+const restLeft=()=>Math.max(0,Math.ceil((restEnd-Date.now())/1000));
+function restTickFn(){const l=restLeft();$('#restT').textContent=fmtT(l);if(l<=3&&l>0&&l!==restTickFn.last){$('#rest').classList.add('pulse');beep(700,.06);vib(25)}restTickFn.last=l;if(l<=0){vib([60,60,60]);beep(1046,.2);stopRest();goPunch()}}
+function startRest(sec){restEnd=Date.now()+sec*1000;$('#rest').classList.add('on');$('#restT').textContent=fmtT(sec);clearInterval(restTick);$('#rest').classList.remove('pulse');restTickFn.last=-1;restTick=setInterval(restTickFn,250)}
+// After a tick, scroll so the next open set isn't hidden behind the rest banner.
+function revealNext(){requestAnimationFrame(()=>{const n=$('#sess .tick:not(.on)'),r=$('#rest');if(!n||!r)return;const nb=n.getBoundingClientRect().bottom,rt=innerHeight-r.offsetHeight-24;if(nb>rt)$('#sess').scrollBy({top:nb-rt+12,behavior:'smooth'})})}
 function goPunch(){if(!live)return;const g=document.createElement('div');g.className='gopunch';g.textContent='GO';document.body.appendChild(g);setTimeout(()=>g.remove(),900)}
 function stopRest(){clearInterval(restTick);$('#rest').classList.remove('on','pulse')}
-$('#restPlus').addEventListener('click',()=>{restLeft+=15;$('#restT').textContent=fmtT(restLeft)});
+$('#restPlus').addEventListener('click',()=>{restEnd+=15000;$('#rest').classList.remove('pulse');$('#restT').textContent=fmtT(restLeft())});
 $('#restSkip').addEventListener('click',stopRest);
-$('#sess').addEventListener('input',e=>{const k=e.target.dataset.si;if(!k||!live)return;const [i,j,p]=k.split('.');live.sets[i][j][p]=p==='kg'?(e.target.value===''?'':(fromW(e.target.value)||0)):e.target.value});
+$('#sess').addEventListener('input',e=>{const k=e.target.dataset.si;if(!k||!live)return;const [i,j,p]=k.split('.');live.sets[i][j][p]=p==='kg'?(e.target.value===''?'':(fromW(e.target.value)||0)):e.target.value;saveLive()});
 

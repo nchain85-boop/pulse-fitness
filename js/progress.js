@@ -15,7 +15,7 @@ function newPRs(ex,date){
   S.prs=S.prs||{};const out=[];
   ex.forEach(e=>{let best=null;e.sets.forEach(x=>{const sc=prScore(x,e.n);if(!best||sc.v>best.v||(sc.k==='kg'&&best.k!=='kg'))best=sc});if(!best||!best.v)return;
     const old=S.prs[e.n];const better=!old||(best.k==='kg'&&old.k!=='kg')||(best.k===old.k&&best.v>old.v);
-    if(better){if(old)out.push({n:e.n,...best});S.prs[e.n]={...best,date}}});
+    if(better){out.push({n:e.n,...best,first:!old});S.prs[e.n]={...best,date}}});
   return out;
 }
 function IMP(){return S.settings.unit==='lb'}
@@ -54,8 +54,8 @@ const BADGES=[
  ['s3','Warming up','3-day streak',s=>s._st.cur>=3,'#ff8a3d'],
  ['s7','On fire','7-day streak',s=>s._st.cur>=7,'#ff8a3d'],
  ['s30','Unstoppable','30-day streak',s=>s._st.cur>=30,'#d9480f'],
- ['pr1','Record breaker','Set your first personal record',s=>(s.prCount||0)>=1,'#0f8f8a'],
- ['pr10','Getting strong','Set 10 personal records',s=>(s.prCount||0)>=10,'#0f8f8a'],
+ ['pr1','Record breaker','Set your first personal record',s=>Math.max(s.prCount||0,Object.keys(s.prs||{}).length)>=1,'#0f8f8a'],
+ ['pr10','Getting strong','Set 10 personal records',s=>Math.max(s.prCount||0,Object.keys(s.prs||{}).length)>=10,'#0f8f8a'],
  ['wk','Full week','Hit your weekly workout goal',s=>fullWeek(s),'#2f8a4c'],
  ['pro','Protein pro','Hit your protein goal 5 days',s=>proteinDays(s)>=5,'#1b6fa0'],
  ['wt','Checking in','Log your weight 4 times',s=>s.weights.length>=4,'#7a6c64'],
@@ -129,12 +129,12 @@ async function drawCard(kind,o){
   let stats=[];
   if(kind==='workout'){sub(parseKey(o.date).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'}));y+=40;big('Workout done.');y+=10;x.font=F(600,58);wrap(x,o.name,90,y,W-180,64).forEach(l=>{x.fillText(l,90,y);y+=66});
     stats=[[fmtT(o.dur),'time'],[o.sets,'sets'],[volD(o.vol).toLocaleString(),wU()+' lifted']];
-    y+=20;x.font=F(500,40);(o.ex||[]).slice(0,4).forEach(e=>{x.globalAlpha=.92;x.fillText(`${e.n}  ·  ${e.sets.length} × ${e.sets[0].r}${e.sets[0].kg?' @ '+toW(Math.max(...e.sets.map(s=>s.kg)))+' '+wU():''}`.slice(0,40),90,y);y+=58});x.globalAlpha=1;}
+    y+=20;x.font=F(500,40);(o.ex||[]).slice(0,4).forEach(e=>{x.globalAlpha=.92;{const t=`${exName(e.n)}  ·  ${e.sets.length} × ${e.sets[0].r}${isSec(e.n)?' sec':''}${e.sets[0].kg?' @ '+toW(Math.max(...e.sets.map(s=>s.kg)))+' '+wU():''}`;let l=t;while(x.measureText(l).width>W-180&&l.length>4)l=l.slice(0,-2);x.fillText(l===t?t:l.trimEnd()+'…',90,y)};y+=58});x.globalAlpha=1;}
   if(kind==='streak'){sub('Current streak');y+=10;x.font=F(800,340);x.fillText(String(o.cur),80,y+250);y+=350;x.font=F(700,72);x.fillText(o.cur===1?'day in a row':'days in a row',90,y);
     stats=[[o.best,'best streak'],[S.sessions.length,'workouts'],[Object.keys(S.badges||{}).length,'badges']];}
   if(kind==='week'){sub('My week · '+wkLabel(o.ws));y+=40;big(o.workouts>=o.goal?'Goal smashed.':o.workouts+' workouts.');
     stats=[[o.workouts+'/'+o.goal,'workouts'],[o.min,'minutes'],[volD(o.vol).toLocaleString(),wU()+' lifted']];
-    y+=60;const dw=(W-180)/7;WD.forEach((d,i)=>{const k=dkey(addDays(o.ws,i)),on=S.sessions.some(s=>s.date===k),cx=90+dw*i+dw/2;x.beginPath();x.arc(cx,y+50,dw*.38,0,7);x.fillStyle=on?'#fff':'rgba(255,255,255,.22)';x.fill();x.fillStyle=on?'#ff5a36':'#fff';x.font=F(700,34);x.textAlign='center';x.fillText(d[0],cx,y+62);x.textAlign='left'});x.fillStyle='#fff';}
+    y+=60;const dw=(W-180)/7;WD.forEach((d,i)=>{const k=dkey(addDays(o.ws,i)),on=S.sessions.some(s=>s.date===k),cx=90+dw*i+dw/2;x.beginPath();x.arc(cx,y+50,dw*.38,0,7);x.fillStyle=on?'#fff':'rgba(255,255,255,.22)';x.fill();x.fillStyle=on?ac[0]:'#fff';x.font=F(700,34);x.textAlign='center';x.fillText(d[0],cx,y+62);x.textAlign='left'});x.fillStyle='#fff';}
   // stat tiles
   const ty=H-400,tw=(W-180-40)/3;
   stats.forEach(([v,l],i)=>{const tx=90+i*(tw+20);x.fillStyle='rgba(255,255,255,.2)';rr(x,tx,ty,tw,210,36);x.fill();x.fillStyle='#fff';x.font=F(800,v.toString().length>6?60:76);x.fillText(String(v),tx+30,ty+115);x.font=F(500,34);x.globalAlpha=.9;x.fillText(l,tx+30,ty+170);x.globalAlpha=1});

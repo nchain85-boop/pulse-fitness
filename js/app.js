@@ -3,9 +3,9 @@ try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!S.settings){S=fresh();seedDemo()}
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-units],[data-hist],[data-showcard],[data-move],[data-offi],[data-servg],[data-tog],[data-thm],[data-accent],[data-water],[data-habit],[data-pickhabit],[data-portion],[data-ftab],[data-fi],[data-star],[data-smeal],[data-delmeal],[data-copy],[data-savemeal],[data-guide],[data-swap],[data-tset],[data-tmode],[data-share],[data-feel],[data-act],[data-start],[data-filter],[data-day],[data-add],[data-del],[data-plan],[data-range],[data-meal],[data-food],[data-tick],#clearDemo');
+  const t=e.target.closest('[data-editwk],[data-delwk],[data-delhabit],[data-units],[data-hist],[data-showcard],[data-move],[data-offi],[data-servg],[data-tog],[data-thm],[data-accent],[data-water],[data-habit],[data-pickhabit],[data-portion],[data-ftab],[data-fi],[data-star],[data-smeal],[data-delmeal],[data-copy],[data-savemeal],[data-guide],[data-swap],[data-tset],[data-tmode],[data-share],[data-feel],[data-act],[data-start],[data-filter],[data-day],[data-add],[data-del],[data-plan],[data-range],[data-meal],[data-food],[data-tick],#clearDemo');
   if(!t)return;const d=t.dataset;
-  if(t.id==='clearDemo'){ask('This removes the sample data so you can start tracking your own.',()=>{const n=S.settings.name;S=fresh();S.settings.name=n;save();toast('Fresh start. Let\u2019s go!');render()},'Start fresh');return}
+  if(t.id==='clearDemo'){ask('This removes the sample data so you can start tracking your own.',()=>{S=freshKeep(S,true);save();applyTheme();toast('Fresh start. Let\u2019s go!');render()},'Start fresh');return}
   if(d.showcard){const h=S.todayHidden=S.todayHidden||['quick'],i=h.indexOf(d.showcard);if(i<0)h.push(d.showcard);else h.splice(i,1);save();t.classList.toggle('on',i>=0);vib(6);render();return}
   if(d.move){const o=todayOrder(),i=o.indexOf(d.move),j=i+ +d.dir;if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];S.todayOrder=o;save();customSheet();render();return}
   if(d.offi!==undefined){servingSheet(offHits[+d.offi]);return}
@@ -22,8 +22,11 @@ document.addEventListener('click',e=>{
   if(d.ftab){fTab=d.ftab;const q=$('#fSearch');if(q)q.value='';listFoods('');return}
   if(d.fi){addFood({...shown[+d.fi]});t.animate?.([{transform:'scale(.95)'},{transform:'none'}],{duration:250});return}
   if(d.star){const o=shown[+d.star],i=S.favs.findIndex(x=>x.name===o.name);if(i<0){S.favs.unshift({name:o.name,kcal:o.kcal,p:o.p,c:o.c,f:o.f||0});toast('Added to favourites')}else S.favs.splice(i,1);save();vib(6);listFoods();return}
-  if(d.smeal){const m=S.savedMeals[+d.smeal];const k=portion;m.items.forEach(x=>addFood({...x},true));if(k!==1){/* scale last added */const n=m.items.length;S.food.slice(-n).forEach(f=>{f.kcal=Math.round(f.kcal*k);f.p=Math.round(f.p*k);f.c=Math.round(f.c*k);f.f=Math.round((f.f||0)*k)});save();render()}toast(`Added ${m.name}`);return}
+  if(d.smeal){const m=S.savedMeals[+d.smeal];const k=portion,n0=S.food.length;m.items.forEach(x=>addFood({...x},true));const added=S.food.slice(n0);if(k!==1){added.forEach(f=>{f.kcal=Math.round(f.kcal*k);f.p=Math.round(f.p*k);f.c=Math.round(f.c*k);f.f=Math.round((f.f||0)*k)});save();render()}const ids=new Set(added.map(f=>f.id));toast(`Added ${m.name}`,()=>{S.food=S.food.filter(x=>!ids.has(x.id));save();render()});return}
   if(d.delmeal){S.savedMeals.splice(+d.delmeal,1);save();listFoods();return}
+  if(d.editwk){buildSheet(d.editwk);return}
+  if(d.delwk){const i=S.custom.findIndex(w=>w.id===d.delwk);if(i<0)return;const w=S.custom[i];ask(`Delete ${w.name}? Your past sessions of it stay in your history.`,()=>{S.custom.splice(i,1);save();toast('Workout deleted',()=>{S.custom.splice(i,0,w);save();render()});render()},'Delete');return}
+  if(d.delhabit){const id=d.delhabit;S.custHabits=S.custHabits.filter(h=>h[0]!==id);S.habits=S.habits.filter(h=>h!==id);save();habitSheet();render();return}
   if(d.copy!==undefined){copyFrom(eatDay,d.copy||null);return}
   if(d.savemeal){const items=dayFood(eatDay).filter(x=>x.meal===d.savemeal);openSheet(`<h2>Save ${d.savemeal.toLowerCase()}</h2><p class="muted" style="margin-top:0">${esc(items.map(x=>x.name).join(', '))}</p><label class="f">Name<input id="smName" value="My ${d.savemeal.toLowerCase()}"></label><button class="btn wide" data-act="doSaveMeal" data-m="${d.savemeal}">Save meal</button>`);return}
   if(d.guide){guideSheet(d.guide,d.slot!==undefined&&live?+d.slot:null);return}
@@ -41,8 +44,8 @@ document.addEventListener('click',e=>{
   if(d.range){chartRange=+d.range;rProgress();return}
   if(d.meal){addMeal=d.meal;$$('#sheet [data-meal]').forEach(b=>{b.classList.toggle('on',b===t);b.setAttribute('aria-pressed',b===t)});return}
   if(d.food){const f=FOODS[+d.food];addFood({name:f[0],kcal:f[1],p:f[2],c:f[3],f:f[4]});t.animate?.([{transform:'scale(.95)',background:'var(--hot)'},{transform:'none'}],{duration:300});return}
-  if(d.plan){applyPlan(d.plan,d.pday||eatDay);return}
-  if(d.tick){const [i,j]=d.tick.split('.'),st=live.sets[i][j];st.done=!st.done;t.classList.toggle('on',st.done);vib(st.done?[8,20,14]:6);sprog();if(st.done){const now=Date.now();live.combo=(now-(live.lastTick||0)<240000)?(live.combo||0)+1:0;live.lastTick=now;const [cx,cy]=centerOf(t);burst(cx,cy,{n:14+Math.min(live.combo,8)*2,speed:4+Math.min(live.combo,6)*.4,cols:['#6fd38f','#2f8a4c',...fxCols().slice(0,2)]});pop(live.combo);if(live.combo>=2){const c=document.createElement('div');c.className='combo';c.textContent=`${live.combo+1}× streak`;t.closest('.set').appendChild(c);setTimeout(()=>c.remove(),900)}}else live.combo=0;if(st.done){const w=allWorkouts().find(x=>x.id===live.id);startRest(w.tag==='Cardio'?20:w.tag==='Strength'?75:30)}return}
+  if(d.plan){const day=d.pday||eatDay,n=dayFood(day).length,p=PLANS.find(x=>x.id===d.plan);if(n)ask(`This replaces the ${n} item${n>1?'s':''} already logged for this day with the ${p.name.toLowerCase()} plan.`,()=>applyPlan(d.plan,day),'Replace');else applyPlan(d.plan,day);return}
+  if(d.tick){const [i,j]=d.tick.split('.'),st=live.sets[i][j];st.done=!st.done;t.classList.toggle('on',st.done);vib(st.done?[8,20,14]:6);sprog();if(st.done){const now=Date.now();live.combo=(now-(live.lastTick||0)<240000)?(live.combo||0)+1:0;live.lastTick=now;const [cx,cy]=centerOf(t);burst(cx,cy,{n:14+Math.min(live.combo,8)*2,speed:4+Math.min(live.combo,6)*.4,cols:['#6fd38f','#2f8a4c',...fxCols().slice(0,2)]});pop(live.combo);if(live.combo>=2){const c=document.createElement('div');c.className='combo';c.textContent=`${live.combo+1}× streak`;t.closest('.set').appendChild(c);setTimeout(()=>c.remove(),900)}}else live.combo=0;saveLive();if(st.done){const w=allWorkouts().find(x=>x.id===live.id);startRest(w.tag==='Cardio'?20:w.tag==='Strength'?75:30);revealNext()}return}
   switch(d.act){
     case 'onboard':openOb();break;
     case 'recap':recapSheet();break;
@@ -72,11 +75,12 @@ document.addEventListener('click',e=>{
     case 'customFood':{const n=$('#cName').value.trim(),k=+$('#cK').value;if(!n||!k){toast('Add a name and calories');break}addFood({name:n,kcal:k,p:+$('#cP').value||0,c:+$('#cC').value||0,f:0});$('#cName').value=$('#cK').value=$('#cP').value=$('#cC').value='';break}
     case 'saveBuild':{const n=$('#bName').value.trim();const ex=$('#bEx').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*?)\s+(\d+)\s*x\s*(\d+)(?:\s+(\d+(?:\.\d+)?))?\s*$/i);return m?[m[1],+m[2],+m[3],+(fromW(m[4]||0)||0)]:[l,3,10,0]});
       if(!n||!ex.length){toast('Add a name and at least one exercise');break}
-      S.custom.unshift({id:'c'+uid(),name:n,tag:$('#bTag').value,min:+$('#bMin').value||30,col:'#1d1613',ex});save();closeSheet();toast('Workout saved');rTrain();break}
-    case 'saveGoals':{const G=S.settings;G.name=$('#gName').value.trim().slice(0,30);G.kcal=Math.max(800,+$('#gKcal').value||G.kcal);G.protein=Math.max(10,+$('#gProt').value||G.protein);G.weekly=Math.min(14,Math.max(1,+$('#gWeek').value||G.weekly));G.targetWeight=fromW($('#gWt').value)||G.targetWeight;{const wv=+$('#gWater').value;G.water=Math.min(6000,Math.max(500,Math.round(IMP()?wv*29.5735:wv)||G.water))}save();vib(10);toast('Targets saved');render();break}
+      const w={id:d.id||'c'+uid(),name:n,tag:$('#bTag').value,min:+$('#bMin').value||30,col:'#1d1613',ex},oi=S.custom.findIndex(x=>x.id===w.id);if(oi>=0)S.custom[oi]=w;else S.custom.unshift(w);save();closeSheet();toast(oi>=0?'Workout updated':'Workout saved');rTrain();break}
+    case 'saveGoals':{const G=S.settings;G.name=$('#gName').value.trim().slice(0,30);G.kcal=Math.max(1200,+$('#gKcal').value||G.kcal);G.protein=Math.max(10,+$('#gProt').value||G.protein);G.weekly=Math.min(14,Math.max(1,+$('#gWeek').value||G.weekly));{const tv=$('#gWt').value;if(+tv!==+toW(G.targetWeight,.1))G.targetWeight=fromW(tv)||G.targetWeight}{const wv=+$('#gWater').value,shown=IMP()?Math.round(G.water/29.5735):G.water;if(wv!==shown)G.water=Math.min(6000,Math.max(500,Math.round(IMP()?wv*29.5735:wv)||G.water))}save();vib(10);toast('Targets saved');render();break}
     case 'logWeight':if(logWeight($('#wIn').value))$('#wIn').value='';break;
     case 'logWeightSheet':if(logWeight($('#wSheet').value))closeSheet();break;
     case 'saveFile':saveBackupFile();break;
+    case 'install':doInstall();break;
     case 'customToday':customSheet();break;
     case 'planOff':S.planPromptOff=true;save();toast('You can build a plan any time from Goals');render();break;
     case 'scan':openScanner();break;
@@ -87,11 +91,11 @@ document.addEventListener('click',e=>{
     case 'export':{const txt=JSON.stringify(S);(navigator.clipboard?.writeText(txt)||Promise.reject()).then(()=>{S.lastBackup=dkey();save();toast('Backup copied. Paste it somewhere safe.')},()=>openSheet(`<h2>Your backup</h2><p class="muted">Select all and copy this text.</p><textarea readonly>${esc(txt)}</textarea><button class="btn wide" data-act="close" style="margin-top:10px">Done</button>`));break}
     case 'import':openSheet(`<h2>Restore backup</h2><textarea id="impT" placeholder="Paste your backup text here"></textarea><button class="btn wide" style="margin-top:10px" data-act="doImport">Restore</button>`);break;
     case 'doImport':{restoreText($('#impT').value);break}
-    case 'reset':ask('This deletes every workout, meal and weigh-in stored on this phone.',()=>{S=fresh();save();toast('All data erased');render()});break;
+    case 'reset':ask('This deletes every workout, meal and weigh-in stored on this phone. Your display settings stay.',()=>{S=freshKeep(S);save();applyTheme();toast('All data erased');render()});break;
   }
 });
 document.addEventListener('input',e=>{if(e.target.id==='fSearch')listFoods(e.target.value);if(e.target.id==='exSearch')listEx(e.target.value);if(['tW','tR','tN'].includes(e.target.id))tmTotal();if(e.target.id==='servG')servCalc();});
-addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#sheet').classList.contains('on'))closeSheet()}});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#sheet').classList.contains('on'))closeSheet();else if($('#tmr').classList.contains('on')){if($('#tmr').dataset.k==='scan')stopScanner();else closeTimer()}else if($('#ob').classList.contains('on')){if(S.profile)closeOb();else{S.obSkipped=true;save();closeOb();render()}}else if(live)ask('Leave this workout? Sets you ticked will not be saved.',closeSession,'Leave')});
 
 /* ---------- personal plan ---------- */
 const GOALS=[{id:'lose',t:'Lose fat',s:'Burn fat and keep muscle',i:'flame'},{id:'muscle',t:'Build muscle',s:'Get stronger and add size',i:'muscle'},{id:'fit',t:'Get fitter',s:'More energy and stamina',i:'heart'},{id:'keep',t:'Stay healthy',s:'Keep a steady routine',i:'balance'}];
@@ -124,9 +128,9 @@ function planBase(p){return MEALS.reduce((s,m)=>s+p.meals[m].reduce((a,i)=>a+FOO
 function applyPlan(id,day){
   const p=PLANS.find(x=>x.id===id),k=Math.min(1.8,Math.max(.6,S.settings.kcal/planBase(p))),r=v=>Math.round(v*k);
   const tag=Math.abs(k-1)<.08?'':` ×${k.toFixed(1)}`;
-  S.food=S.food.filter(x=>x.date!==day);
-  for(const m of MEALS)for(const i of p.meals[m]){const f=FOODS[i];S.food.push({id:uid(),date:day,meal:m,name:f[0]+tag,kcal:r(f[1]),p:r(f[2]),c:r(f[3]),f:r(f[4])})}
-  save();vib(15);toast(`${p.name} plan added`);render();window.scrollTo({top:0,behavior:'smooth'});
+  const old=S.food;S.food=S.food.filter(x=>x.date!==day);
+  for(const m of MEALS)for(const i of p.meals[m]){const f=FOODS[i];S.food.push({id:uid(),date:day,at:dkey(),meal:m,name:f[0]+tag,kcal:r(f[1]),p:r(f[2]),c:r(f[3]),f:r(f[4])})}
+  save();vib(15);toast(`${p.name} plan added`,()=>{S.food=old;save();render()});render();window.scrollTo({top:0,behavior:'smooth'});
 }
 /* onboarding flow */
 const ob={step:0,dir:1,a:{goal:'',sex:'',age:'',height:'',weight:'',act:'',days:3,equip:'',diet:''}};
@@ -156,7 +160,7 @@ function rOb(){
      <div class="foot"><button class="btn wide" data-obdone>Start my plan</button></div>`;
     animate(w);return;
   }
-  const head=`<div class="topb"><button class="back" data-obback aria-label="Back">${icon.arrow}</button><div class="bar"><i style="width:${(st/(OBN))*100}%"></i></div><span class="muted">${st}/${OBN-1}</span></div>`;
+  const head=`<div class="topb"><button class="back" data-obback aria-label="${S.profile&&st<=1?'Close':'Back'}">${icon.arrow}</button><div class="bar"><i style="width:${(st/(OBN))*100}%"></i></div><span class="muted">${st}/${OBN-1}</span></div>`;
   let body='';
   if(st===1)body=`<h2>What's your main goal?</h2><p class="lead">This sets your calories and the kind of training.</p>${optList(GOALS,'goal')}`;
   if(st===2)body=`<h2>About you</h2><p class="lead">Used only on this phone to work out your daily energy needs.</p>
@@ -179,7 +183,7 @@ $('#ob').addEventListener('input',e=>{const k=e.target.dataset.ob;if(k)ob.a[k]=e
 $('#ob').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;const d=t.dataset;
   if('obnext' in d){if(!obValid())return;vib(8);ob.dir=1;ob.step++;rOb();$('#ob').scrollTop=0;return}
-  if('obback' in d){ob.dir=-1;ob.step=Math.max(S.profile?1:0,ob.step-1);if(ob.step===0&&S.profile){closeOb();return}rOb();return}
+  if('obback' in d){ob.dir=-1;if(S.profile&&ob.step<=1){closeOb();return}ob.step=Math.max(0,ob.step-1);rOb();return}
   if('obskip' in d){S.obSkipped=true;save();closeOb();render();return}
   if(d.obunit){S.settings.unit=d.obunit;save();vib(6);rOb();return}
   if(d.obpick){ob.a[d.obpick]=d.v;vib(6);if(d.obpick==='sex'){$$('#ob [data-obpick=sex]').forEach(b=>b.classList.toggle('on',b===t));refreshNext();return}
@@ -187,7 +191,7 @@ $('#ob').addEventListener('click',e=>{
   if(d.obdays){ob.a.days=Math.min(6,Math.max(2,+ob.a.days+ +d.obdays));vib(6);const b=$('#obDays');b.textContent=ob.a.days;b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump');$('#obDots').innerHTML=dotsFor(ob.a.days);return}
   if('obdone' in d){
     const {t,days}=ob.result,a=ob.a;
-    if(S.demo){const o=S.settings;S=fresh();['name','unit','theme','accent','sound','haptics'].forEach(k=>{if(o[k]!==undefined)S.settings[k]=o[k]})}
+    if(S.demo)S=freshKeep(S,true);
     S.profile={...a,age:+a.age,height:+a.height,weight:+a.weight,act:+a.act,days:+a.days};
     S.plan={days,diet:a.diet};
     Object.assign(S.settings,{kcal:t.kcal,protein:t.protein,weekly:+a.days,targetWeight:t.tw,water:Math.min(4000,Math.max(1500,Math.round(+a.weight*35/250)*250))});
@@ -203,6 +207,7 @@ function start(d){
   applyTheme();syncToggles();askPersist();
   d=d||{};if(d.eatDay)eatDay=d.eatDay;
   go(TITLES[location.hash.slice(1)]?location.hash.slice(1):(d.tab||'today'),false);
+  if(!d.live){try{const L=JSON.parse(localStorage.getItem(LIVE_KEY));if(L&&L.id&&allWorkouts().some(w=>w.id===L.id)){d.live=L;setTimeout(()=>toast('Your workout is still running.'),600)}}catch(e){}}
   if(d.live&&d.live.id)startWorkout(d.live.id,d.live);
   else if(d.ob){Object.assign(ob.a,d.ob.a);$('#ob').classList.add('on');document.body.style.overflow='hidden';ob.step=d.ob.step;rOb()}
   else if(!S.profile&&!S.obSkipped)openOb();

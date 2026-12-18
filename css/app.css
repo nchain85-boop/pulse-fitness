@@ -369,3 +369,20 @@ nav.tabs button[data-tab=train] svg.flo{animation-name:lift}nav.tabs button[data
 .badge.on .md{background:var(--c);color:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 25%,transparent);animation:pop .5s}
 .badge:not(.on){opacity:.7}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* QA fixes (v10) */
+html,body{overscroll-behavior-y:none}
+.sess,.sheet,.tmr,.ob,.flist{overscroll-behavior:contain}
+.dots{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dots .dot{width:auto;height:auto;aspect-ratio:1;max-width:44px}
+.meal-h{gap:8px}
+.meal-h h3{white-space:nowrap;margin:0}
+.meal-h .mbtns{gap:6px;flex-wrap:nowrap}
+.meal-h .btn.sm{padding:8px 12px}
+.water .row2{flex-wrap:nowrap;gap:6px}
+.water .btn.sm{padding:8px 11px}
+.habit{grid-template-columns:auto minmax(0,1fr) auto;gap:6px;padding:10px;line-height:1.25}
+.habit .hc{width:20px;height:20px}
+.tog{gap:10px}
+.od{transition:width 1.2s cubic-bezier(.2,.9,.25,1)}
+.odc span{width:max-content}
