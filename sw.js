@@ -1,6 +1,9 @@
 // Pulse service worker: caches the app shell so it opens offline.
-const CACHE = 'pulse-v1';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'pulse-v2';
+// Keep the ?v= numbers in step with the tags in index.html, and bump CACHE when they change.
+const V = '?v=9';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
+  './css/app.css' + V, ...['core', 'views', 'progress', 'tools', 'fx', 'app'].map(n => './js/' + n + '.js' + V)];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
