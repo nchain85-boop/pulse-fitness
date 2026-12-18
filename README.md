@@ -11,7 +11,9 @@ A mobile-first fitness and nutrition web app. Log workouts, follow a personal pl
 - **Progressive overload:** each exercise is prefilled from last time, with a small suggested increase when you hit every rep.
 - **Personal records and badges:** new records are celebrated, and there are 12 badges to unlock.
 - **Nutrition:** a food log for each meal with about 40 common foods, custom foods, and 3 meal plans scaled to your calorie target.
-- **Streaks:** a day counts when you train or log food. One free streak freeze a week.
+- **Fast logging:** recent and starred foods, portion sizes (½× to 2×), copy yesterday's meals, and saved meals you add in one tap.
+- **Water and habits:** a daily water goal with an animated glass, plus daily habits (sleep, steps, fruit and veg, or your own). Both count towards your streak.
+- **Streaks:** a day counts when you train, log food, drink water or tick a habit. One free streak freeze a week.
 - **Progress:** workouts per week, calories over 7 or 30 days, a body weight trend and a streak calendar.
 - **Weekly recap:** a summary of last week, coach's notes, and the plan adjusts if the week felt too hard or too easy.
 - **Share cards:** images of a finished workout, your streak or your week, ready for stories.

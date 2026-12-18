@@ -213,6 +213,24 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
 .wrow .sw i{width:12px;height:12px;border-radius:4px;flex:none}
 .card .wrow{background:var(--bg)}.wrow.today{outline:2px solid var(--hot)}
 .dot.planned{background:var(--soft);color:var(--hot);border:2px dashed var(--hot)}
+/* water & habits */
+.water{display:flex;gap:16px;align-items:center}
+.wglass{width:62px;height:96px;border:3px solid light-dark(#9fd3f0,#2a6a8c);border-top:0;border-radius:6px 6px 18px 18px;position:relative;overflow:hidden;flex:none;background:light-dark(#f2faff,#10232e)}
+.wfill{position:absolute;left:0;right:0;bottom:0;height:0;background:#4dabf7;transition:height 1s cubic-bezier(.2,.9,.3,1)}
+.wfill svg{position:absolute;left:-60px;top:-10px;width:240px;height:12px;fill:#4dabf7;animation:wave 2.4s linear infinite}
+@keyframes wave{to{transform:translateX(60px)}}
+.habits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.habit{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;text-align:start;padding:12px;border-radius:16px;background:var(--soft);font-weight:600;font-size:14px;min-height:56px;border:2px solid transparent;transition:transform .15s,background .2s,border-color .2s}
+.habit .hi{font-size:20px}
+.habit .hc{width:24px;height:24px;border-radius:8px;background:var(--line);display:grid;place-items:center;color:transparent}
+.habit .hc svg{width:16px;height:16px}
+.habit.on{border-color:var(--leaf);background:light-dark(#ebfbee,#16301d)}
+.habit.on .hc{background:var(--leaf);color:#fff;animation:pop .35s}
+.habit:active{transform:scale(.96)}
+.frow{display:flex;gap:6px;align-items:stretch}
+.frow .fopt{flex:1}
+.star{width:48px;border-radius:14px;background:var(--soft);font-size:22px;color:var(--mute);display:grid;place-items:center;flex:none}
+.star.on{color:var(--sun)}
 /* guides & timers */
 .fig{width:100%;height:100%;display:block}
 .fig .floor{stroke:var(--line);stroke-width:2.5;stroke-linecap:round}
@@ -377,7 +395,7 @@ function seedDemo(){
 /* ---------- derived ---------- */
 const dayFood=k=>S.food.filter(f=>f.date===k);
 const sum=(a,p)=>a.reduce((s,x)=>s+(+x[p]||0),0);
-const active=k=>S.sessions.some(s=>s.date===k)||S.food.some(f=>f.date===k);
+const active=k=>S.sessions.some(s=>s.date===k)||S.food.some(f=>f.date===k)||(S.water?.[k]>0)||(S.habitLog?.[k]?.length>0);
 function streakInfo(){
   let d=new Date(),cur=0;const frozen=new Set(),usedWk=new Set();if(!active(dkey(d)))d=addDays(d,-1);
   for(;;){const k=dkey(d);if(active(k)){cur++;d=addDays(d,-1);continue}
@@ -426,12 +444,13 @@ function ring(val,max,col,label,sub){
 function animate(root){requestAnimationFrame(()=>requestAnimationFrame(()=>{
   root.querySelectorAll('[data-off]').forEach(c=>c.style.strokeDashoffset=c.dataset.off);
   root.querySelectorAll('[data-w]').forEach(b=>b.style.width=b.dataset.w);
+  root.querySelectorAll('[data-h]').forEach(b=>b.style.height=b.dataset.h);
   root.querySelectorAll('[data-count]').forEach(el=>countUp(el,+el.dataset.count));
 }))}
 function countUp(el,to){const t0=performance.now(),D=700;const f=t=>{const p=Math.min((t-t0)/D,1),e=1-(1-p)**3;el.textContent=Math.round(to*e).toLocaleString();if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 function statBar(lab,val,max,unit,col){const p=Math.min(val/max*100,100);return `<div class="stat"><div class="lab"><span>${lab}</span><b>${Math.round(val)} / ${max}${unit}</b></div><div class="bar"><i style="background:${col}" data-w="${p}%"></i></div></div>`}
 
-function rToday(){
+function rToday(){ensureWH();
   const k=dkey(),f=dayFood(k),kc=sum(f,'kcal'),G=S.settings;
   const ws=weekStart(),wkDone=S.sessions.filter(s=>parseKey(s.date)>=ws).length;
   const todays=S.sessions.filter(s=>s.date===k);
@@ -450,6 +469,7 @@ function rToday(){
   <div class="card"><h2>${todays.length?'Done today':S.plan&&!todayPlan?'Rest day':'Up next'}</h2>${S.plan&&!todayPlan&&!todays.length?'<p class="muted" style="margin:-4px 0 10px">No workout planned today. Recover, or try something light.</p>':''}
     ${todays.length?todays.map(s=>`<div class="item"><div class="in"><div><b>${esc(s.name)}</b><br><small>${fmtT(s.dur)} · ${s.sets} sets</small></div>${icon.check}</div></div>`).join(''):''}
     <button class="wk press" data-start="${next.id}"><div class="ic" style="background:${next.col}">${next.name[0]}</div><div><h3>${esc(next.name)}</h3><div class="muted">${next.min} min · ${next.ex.length} exercises</div></div><span class="go">${icon.play}</span></button></div>
+  ${waterCard(k)}${habitCard(k)}
   ${S.plan&&!f.length?`<div class="card"><h2>Today's meals</h2><p class="muted" style="margin:-4px 0 12px">Your ${esc(mp.name.toLowerCase())} plan, scaled to ${G.kcal.toLocaleString()} kcal.</p><button class="btn alt wide" data-plan="${mp.id}" data-pday="${k}">Fill today's log from my plan</button></div>`:''}
   <div class="quick">
     <button class="qbtn" data-act="food">${icon.eat}Log food</button>
@@ -468,14 +488,14 @@ function rTrain(){
   <div class="card"><h2>Recent sessions</h2>${recent.length?recent.map(s=>`<div class="row2" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><div><b>${esc(s.name)}</b><br><span class="muted">${parseKey(s.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})}</span></div><span class="muted">${fmtT(s.dur)} · ${s.sets} sets</span></div>`).join(''):'<div class="empty">No sessions yet. Press play on any workout.</div>'}</div>`;
 }
 let eatDay=dkey();
-function rEat(){
+function rEat(){ensureWH();
   const el=$('#v-eat'),f=dayFood(eatDay),G=S.settings,kc=sum(f,'kcal');
   const days=[...Array(7)].map((_,i)=>addDays(new Date(),-i));
   el.innerHTML=`<div class="card" style="padding:12px 14px"><div class="chips">${days.map(d=>{const k=dkey(d);return `<button class="chip ${k===eatDay?'on':''}" data-day="${k}">${k===dkey()?'Today':d.toLocaleDateString(undefined,{weekday:'short',day:'numeric'})}</button>`}).join('')}</div>
    ${statBar('Calories',kc,G.kcal,'','var(--hot)')}${statBar('Protein',sum(f,'p'),G.protein,'g','var(--sea)')}</div>
-  <div class="card">${MEALS.map(m=>{const it=f.filter(x=>x.meal===m);return `<div class="meal"><div class="meal-h"><h3>${m} <span class="muted">${sum(it,'kcal')} kcal</span></h3><button class="btn alt sm" data-add="${m}" aria-label="Add to ${m}">+ Add</button></div>
+  <div class="card">${MEALS.map(m=>{const it=f.filter(x=>x.meal===m);return `<div class="meal"><div class="meal-h"><h3>${m} <span class="muted">${sum(it,'kcal')} kcal</span></h3><div class="row2" style="gap:6px">${it.length?`<button class="btn ghost sm" data-savemeal="${m}">Save</button>`:`<button class="btn ghost sm" data-copy="${m}" aria-label="Copy ${m} from yesterday">Copy yesterday</button>`}<button class="btn alt sm" data-add="${m}" aria-label="Add to ${m}">+ Add</button></div></div>
     ${it.length?it.map(x=>`<div class="item" data-id="${x.id}"><span class="del">Delete</span><div class="in"><div><b>${esc(x.name)}</b><br><small>${x.kcal} kcal · ${x.p}g protein</small></div><button class="x" data-del="${x.id}" aria-label="Delete">${icon.x}</button></div></div>`).join(''):'<div class="empty">Nothing logged.</div>'}</div>`}).join('')}
-    <div class="muted" style="margin-top:6px">Tip: swipe an item left to delete it.</div></div>
+    <div class="muted" style="margin-top:6px">Tip: swipe an item left to delete it.</div>${f.length?'':`<button class="btn alt wide" style="margin-top:12px" data-copy="">Copy all of yesterday's meals</button>`}</div>
   <h2 style="margin:4px 4px 10px;font-size:20px">Meal plans</h2>
   <div class="plans">${PLANS.map(p=>`<div class="plan" style="background:${p.col}"><h3>${p.name}</h3><div style="font-size:14px;opacity:.9">Scaled to your ${S.settings.kcal.toLocaleString()} kcal a day</div><ul>${MEALS.map(m=>`<li><b>${m}:</b> ${p.meals[m].map(i=>FOODS[i][0].split(',')[0]).join(', ')}</li>`).join('')}</ul><button class="btn sm" data-plan="${p.id}">Use for this day</button></div>`).join('')}</div>`;
   bindSwipe(el);animate(el);
@@ -499,7 +519,7 @@ function calendar(){
   for(let d=start;d<=end;d=addDays(d,1)){const k=dkey(d),w=S.sessions.some(s=>s.date===k),f=S.food.some(x=>x.date===k);h+=`<div class="${w?'l2':f?'l1':fz.has(k)?'fz':''} ${k===dkey()?'t':''}">${fz.has(k)?'❄':d.getDate()}</div>`}
   return h;
 }
-function rGoals(){
+function rGoals(){ensureWH();
   const G=S.settings,el=$('#v-goals');
   el.innerHTML=`<div class="card"><h2>Your plan</h2>${S.profile?`<p class="muted" style="margin:0 0 12px">${esc(GOALS.find(g=>g.id===S.profile.goal)?.t||'')} · ${S.profile.days} days a week · ${esc(EQUIP.find(g=>g.id===S.profile.equip)?.t||'')} · ${esc(DIETS.find(g=>g.id===S.profile.diet)?.t||'')}</p>`:'<p class="muted" style="margin:0 0 12px">You have not set up a personal plan yet.</p>'}<button class="btn alt wide" data-act="onboard">${S.profile?'Redo my plan':'Build my plan'}</button></div>
   <div class="card"><h2>Your targets</h2>
@@ -507,10 +527,12 @@ function rGoals(){
    <div class="g2"><label class="f">Daily calories<input id="gKcal" type="number" inputmode="numeric" value="${G.kcal}"></label>
    <label class="f">Daily protein (g)<input id="gProt" type="number" inputmode="numeric" value="${G.protein}"></label>
    <label class="f">Workouts a week<input id="gWeek" type="number" inputmode="numeric" min="1" max="14" value="${G.weekly}"></label>
+   <label class="f">Water a day (ml)<input id="gWater" type="number" inputmode="numeric" step="250" value="${G.water}"></label>
    <label class="f">Goal weight (kg)<input id="gWt" type="number" inputmode="decimal" step="0.1" value="${G.targetWeight}"></label></div>
    <button class="btn wide" data-act="saveGoals">Save targets</button></div>
   <div class="card"><h2>Weigh in</h2><div class="row2"><input id="wIn" type="number" inputmode="decimal" step="0.1" placeholder="Weight in kg" style="flex:1"><button class="btn" data-act="logWeight">Log</button></div>
    ${S.weights.slice(-4).reverse().map(w=>`<div class="row2" style="justify-content:space-between;padding:8px 2px;border-bottom:1px solid var(--line)"><span>${parseKey(w.date).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</span><b>${w.kg} kg</b></div>`).join('')}</div>
+  <div class="card"><h2>Daily habits</h2><p class="muted" style="margin:0 0 12px">${S.habits.length} chosen: ${esc(S.habits.map(id=>allHabits().find(h=>h[0]===id)?.[1]).filter(Boolean).join(', ')||'none')}.</p><button class="btn alt wide" data-act="habits">Choose habits</button></div>
   <div class="card"><h2>Your data</h2><p class="muted" style="margin-top:0">Everything is stored only in this browser on this phone. Copy a backup to keep it safe or move it to another phone.</p>
    <div class="row2"><button class="btn alt" data-act="export">Copy backup</button><button class="btn alt" data-act="import">Restore backup</button><button class="btn ghost" data-act="reset">Erase all</button></div></div>
   <div class="card"><h2>Add to home screen</h2><p class="muted" style="margin:0">In Chrome on Android, open the menu (three dots) and choose <b>Add to Home screen</b> to open Pulse like an app.</p></div>`;
@@ -554,19 +576,63 @@ addEventListener('resize',()=>{if(tab==='progress')drawCharts()});
 function openSheet(html){$('#sheet').innerHTML='<div class="grab"></div>'+html;$('#sheet').classList.add('on');$('#sheetBg').classList.add('on');setTimeout(()=>$('#sheet input')?.focus({preventScroll:true}),350)}
 function closeSheet(){$('#sheet').classList.remove('on');$('#sheetBg').classList.remove('on')}
 $('#sheetBg').addEventListener('click',closeSheet);
+/* ---------- water & habits ---------- */
+const HABITS=[['sleep','Sleep 7+ hours','🌙'],['steps','10k steps','👟'],['veg','5 fruit & veg','🥦'],['stretch','Stretch 5 min','🧘'],['noalc','No alcohol','🚫'],['read','No screens in bed','📵'],['sun','Get outside','☀️'],['meditate','Meditate','🫁']];
+function ensureWH(){S.water=S.water||{};S.habitLog=S.habitLog||{};S.habits=S.habits||['sleep','steps','veg'];S.custHabits=S.custHabits||[];S.favs=S.favs||[];S.savedMeals=S.savedMeals||[];if(!S.settings.water)S.settings.water=2500;}
+const allHabits=()=>[...HABITS,...(S.custHabits||[])];
+let lastW=0;
+function waterCard(k){
+  const ml=S.water[k]||0,goal=S.settings.water,p=Math.min(ml/goal,1),gl=Math.round(ml/250);setTimeout(()=>lastW=p*100,50);
+  return `<div class="card water"><div class="wglass" aria-hidden="true"><div class="wfill" style="height:${lastW}%" data-h="${p*100}%"><svg viewBox="0 0 120 12" preserveAspectRatio="none"><path d="M0 6 Q15 0 30 6 T60 6 T90 6 T120 6 V12 H0Z"/></svg></div></div>
+   <div style="flex:1"><div class="row2" style="justify-content:space-between"><h2 style="margin:0">Water</h2><span class="muted">${(ml/1000).toFixed(ml%1000?2:1).replace(/0$/,'')} / ${goal/1000} L</span></div>
+   <p class="muted" style="margin:4px 0 10px">${p>=1?'Goal reached. Nice!':`${gl} glass${gl===1?'':'es'} so far. ${Math.ceil((goal-ml)/250)} to go.`}</p>
+   <div class="row2"><button class="btn sm" data-water="250">+ Glass</button><button class="btn alt sm" data-water="500">+ Bottle</button><button class="btn ghost sm" data-water="-250" aria-label="Remove a glass">−</button></div></div></div>`;
+}
+function habitCard(k){
+  const done=S.habitLog[k]||[],list=S.habits.map(id=>allHabits().find(h=>h[0]===id)).filter(Boolean);
+  if(!list.length)return '';
+  return `<div class="card"><div class="row2" style="justify-content:space-between"><h2 style="margin:0">Daily habits</h2><span class="muted">${done.filter(d=>S.habits.includes(d)).length} of ${list.length}</span></div>
+   <div class="habits">${list.map(h=>`<button class="habit ${done.includes(h[0])?'on':''}" data-habit="${h[0]}"><span class="hi">${h[2]}</span><span>${esc(h[1])}</span><span class="hc">${icon.check}</span></button>`).join('')}</div></div>`;
+}
+function habitSheet(){
+  openSheet(`<h2>Choose your habits</h2><p class="muted" style="margin-top:0">Tick off chosen habits on Today. Any habit you tick keeps your streak alive.</p>
+   <div class="habits">${allHabits().map(h=>`<button class="habit ${S.habits.includes(h[0])?'on':''}" data-pickhabit="${h[0]}"><span class="hi">${h[2]}</span><span>${esc(h[1])}</span><span class="hc">${icon.check}</span></button>`).join('')}</div>
+   <div class="row2" style="margin-top:12px"><input id="hNew" placeholder="Add your own, e.g. Take vitamins" style="flex:1"><button class="btn" data-act="addHabit">Add</button></div>
+   <button class="btn ghost wide" style="margin-top:12px" data-act="close">Done</button>`);
+}
+/* ---------- faster food logging ---------- */
+let portion=1,fTab='recent';
+function recentFoods(){const seen=new Set(),out=[];for(let i=S.food.length-1;i>=0&&out.length<20;i--){const f=S.food[i];if(seen.has(f.name))continue;seen.add(f.name);out.push({name:f.name,kcal:f.kcal,p:f.p,c:f.c,f:f.f})}return out}
+const catFoods=()=>FOODS.map(f=>({name:f[0],kcal:f[1],p:f[2],c:f[3],f:f[4]}));
+let shown=[];
+function foodRow(o,i){const fav=S.favs.some(x=>x.name===o.name);return `<div class="frow"><button class="fopt press" data-fi="${i}"><span><b>${esc(o.name)}</b><br><small class="muted">${Math.round(o.p*portion)}g protein · ${Math.round(o.c*portion)}g carbs</small></span><span>${Math.round(o.kcal*portion)} kcal</span></button><button class="star ${fav?'on':''}" data-star="${i}" aria-label="${fav?'Remove from':'Add to'} favourites">${fav?'★':'☆'}</button></div>`}
+function copyFrom(day,meal){const y=dkey(addDays(parseKey(day),-1)),src=S.food.filter(f=>f.date===y&&(!meal||f.meal===meal));if(!src.length){toast(meal?`Nothing logged for ${meal.toLowerCase()} yesterday`:'Nothing logged yesterday');return}
+  const added=src.map(f=>({...f,id:uid(),date:day}));S.food.push(...added);save();vib(12);toast(`Copied ${added.length} item${added.length>1?'s':''} from yesterday`,()=>{const ids=new Set(added.map(a=>a.id));S.food=S.food.filter(x=>!ids.has(x.id));save();render()});render();checkGoal()}
 let addMeal='Breakfast';
 function foodSheet(meal){
   addMeal=meal||(()=>{const h=new Date().getHours();return h<11?'Breakfast':h<15?'Lunch':h<20?'Dinner':'Snacks'})();
+  portion=1;fTab=recentFoods().length?'recent':'all';
   openSheet(`<h2>Add food</h2><div class="chips">${MEALS.map(m=>`<button class="chip ${m===addMeal?'on':''}" data-meal="${m}">${m}</button>`).join('')}</div>
-   <input id="fSearch" type="search" placeholder="Search foods" autocomplete="off" style="margin-bottom:10px"><div class="flist" id="flist"></div>
+   <div class="row2" style="margin-bottom:10px;flex-wrap:nowrap"><span class="muted" style="font-size:14px;white-space:nowrap">Portion</span><div class="seg" style="margin:0;flex:1;display:grid;grid-template-columns:repeat(4,1fr);width:auto">${[.5,1,1.5,2].map(v=>`<button class="${v===1?'on':''}" data-portion="${v}">${v===.5?'½':v===1.5?'1½':v}×</button>`).join('')}</div></div>
+   <input id="fSearch" type="search" placeholder="Search all foods" autocomplete="off" style="margin-bottom:10px">
+   <div class="seg" id="fTabs" style="width:100%;display:grid;grid-template-columns:repeat(4,1fr)">${[['recent','Recent'],['fav','Starred'],['meals','Meals'],['all','All']].map(([k,l])=>`<button class="${k===fTab?'on':''}" data-ftab="${k}">${l}</button>`).join('')}</div>
+   <div class="flist" id="flist"></div>
    <details><summary style="font-weight:600;padding:8px 0;cursor:pointer">Add your own food</summary>
     <label class="f">Name<input id="cName" placeholder="e.g. Homemade chilli"></label>
     <div class="g3"><label class="f">kcal<input id="cK" type="number" inputmode="numeric"></label><label class="f">Protein g<input id="cP" type="number" inputmode="numeric"></label><label class="f">Carbs g<input id="cC" type="number" inputmode="numeric"></label></div>
     <button class="btn wide" data-act="customFood">Add</button></details>`);
   listFoods('');
 }
-function listFoods(q){const ql=q.toLowerCase();$('#flist').innerHTML=FOODS.map((f,i)=>[f,i]).filter(([f])=>f[0].toLowerCase().includes(ql)).map(([f,i])=>`<button class="fopt press" data-food="${i}"><span><b>${esc(f[0])}</b><br><small class="muted">${f[2]}g protein · ${f[3]}g carbs</small></span><span>${f[1]} kcal</span></button>`).join('')||'<div class="empty">No match. Add it as your own food below.</div>'}
-function addFood(o){const day=tab==='eat'?eatDay:dkey();const it={id:uid(),date:day,meal:addMeal,...o};S.food.push(it);save();vib(12);toast(`Added ${o.name}`,()=>{S.food=S.food.filter(x=>x.id!==it.id);save();render()});render();checkGoal()}
+function listFoods(q){
+  const ql=(q||$('#fSearch')?.value||'').toLowerCase().trim(),el=$('#flist');if(!el)return;
+  $$('#fTabs button').forEach(b=>b.classList.toggle('on',!ql&&b.dataset.ftab===fTab));
+  if(!ql&&fTab==='meals'){el.innerHTML=S.savedMeals.length?S.savedMeals.map((m,i)=>`<div class="frow"><button class="fopt press" data-smeal="${i}"><span><b>${esc(m.name)}</b><br><small class="muted">${m.items.length} items · ${Math.round(sum(m.items,'p')*portion)}g protein</small></span><span>${Math.round(sum(m.items,'kcal')*portion)} kcal</span></button><button class="star" data-delmeal="${i}" aria-label="Delete saved meal">${icon.x}</button></div>`).join(''):'<div class="empty">No saved meals yet. On the Eat tab, tap "Save" next to a meal to reuse it in one tap.</div>';return}
+  let src=ql?[...recentFoods(),...S.favs,...catFoods()]:fTab==='recent'?recentFoods():fTab==='fav'?S.favs:catFoods();
+  if(ql){const seen=new Set();src=src.filter(o=>o.name.toLowerCase().includes(ql)&&!seen.has(o.name)&&seen.add(o.name))}
+  shown=src;
+  el.innerHTML=src.map(foodRow).join('')||`<div class="empty">${ql?'No match. Add it as your own food below.':fTab==='fav'?'Tap ☆ on any food to keep it here.':'Foods you log will appear here.'}</div>`;
+}
+function addFood(o,noPortion){const day=tab==='eat'?eatDay:dkey();if(!noPortion&&portion!==1){const k=portion;o={...o,name:o.name+` (${k===.5?'½':k===1.5?'1½':k}×)`,kcal:Math.round(o.kcal*k),p:Math.round(o.p*k),c:Math.round(o.c*k),f:Math.round((o.f||0)*k)}}const it={id:uid(),date:day,meal:addMeal,...o};S.food.push(it);save();vib(12);toast(`Added ${o.name}`,()=>{S.food=S.food.filter(x=>x.id!==it.id);save();render()});render();checkGoal()}
 function buildSheet(){
   openSheet(`<h2>Build a workout</h2><label class="f">Name<input id="bName" placeholder="e.g. Morning dumbbells"></label>
   <label class="f">Exercises, one per line as name, sets x reps, weight<textarea id="bEx" placeholder="Squat 3x10 40&#10;Push-up 3x12&#10;Row 3x10 20"></textarea></label>
@@ -611,7 +677,9 @@ const BADGES=[
  ['pr10','Getting strong','Set 10 personal records',s=>(s.prCount||0)>=10,'#0f8f8a'],
  ['wk','Full week','Hit your weekly workout goal',s=>fullWeek(s),'#2f8a4c'],
  ['pro','Protein pro','Hit your protein goal 5 days',s=>proteinDays(s)>=5,'#1b6fa0'],
- ['wt','Checking in','Log your weight 4 times',s=>s.weights.length>=4,'#7a6c64']
+ ['wt','Checking in','Log your weight 4 times',s=>s.weights.length>=4,'#7a6c64'],
+ ['h2o','Hydrated','Hit your water goal 5 days',s=>Object.values(s.water||{}).filter(v=>v>=s.settings.water).length>=5,'#1c7ed6'],
+ ['habit','Habit hero','Finish all your habits 7 days',s=>Object.values(s.habitLog||{}).filter(a=>s.habits?.length&&s.habits.every(h=>a.includes(h))).length>=7,'#37b24d']
 ];
 function fullWeek(s){const c={};s.sessions.forEach(x=>{const k=dkey(weekStart(parseKey(x.date)));c[k]=(c[k]||0)+1});return Object.values(c).some(n=>n>=s.settings.weekly)}
 function proteinDays(s){const c={};s.food.forEach(f=>c[f.date]=(c[f.date]||0)+(+f.p||0));return Object.values(c).filter(v=>v>=s.settings.protein).length}
@@ -947,9 +1015,20 @@ function ask(msg,yes,label='Erase'){openSheet(`<h2>Are you sure?</h2><p>${esc(ms
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-guide],[data-swap],[data-tset],[data-tmode],[data-share],[data-feel],[data-act],[data-start],[data-filter],[data-day],[data-add],[data-del],[data-plan],[data-range],[data-meal],[data-food],[data-tick],#clearDemo');
+  const t=e.target.closest('[data-water],[data-habit],[data-pickhabit],[data-portion],[data-ftab],[data-fi],[data-star],[data-smeal],[data-delmeal],[data-copy],[data-savemeal],[data-guide],[data-swap],[data-tset],[data-tmode],[data-share],[data-feel],[data-act],[data-start],[data-filter],[data-day],[data-add],[data-del],[data-plan],[data-range],[data-meal],[data-food],[data-tick],#clearDemo');
   if(!t)return;const d=t.dataset;
   if(t.id==='clearDemo'){ask('This removes the sample data so you can start tracking your own.',()=>{const n=S.settings.name;S=fresh();S.settings.name=n;save();toast('Fresh start. Let\u2019s go!');render()},'Start fresh');return}
+  if(d.water){ensureWH();const k=dkey(),v=+d.water;S.water[k]=Math.max(0,(S.water[k]||0)+v);save();vib(v>0?12:6);const before=S.water[k]-v;if(v>0&&before<S.settings.water&&S.water[k]>=S.settings.water){confetti();toast('Water goal reached!')}render();return}
+  if(d.habit){ensureWH();const k=dkey(),a=S.habitLog[k]=S.habitLog[k]||[],i=a.indexOf(d.habit);if(i<0){a.push(d.habit);vib(12)}else a.splice(i,1);save();if(i<0&&S.habits.every(h=>a.includes(h))){confetti();toast('All habits done today!')}render();return}
+  if(d.pickhabit){const i=S.habits.indexOf(d.pickhabit);if(i<0)S.habits.push(d.pickhabit);else S.habits.splice(i,1);save();t.classList.toggle('on',i<0);vib(6);render();return}
+  if(d.portion){portion=+d.portion;$$('#sheet [data-portion]').forEach(b=>b.classList.toggle('on',b===t));listFoods();return}
+  if(d.ftab){fTab=d.ftab;const q=$('#fSearch');if(q)q.value='';listFoods('');return}
+  if(d.fi){addFood({...shown[+d.fi]});t.animate?.([{transform:'scale(.95)'},{transform:'none'}],{duration:250});return}
+  if(d.star){const o=shown[+d.star],i=S.favs.findIndex(x=>x.name===o.name);if(i<0){S.favs.unshift({name:o.name,kcal:o.kcal,p:o.p,c:o.c,f:o.f||0});toast('Added to favourites')}else S.favs.splice(i,1);save();vib(6);listFoods();return}
+  if(d.smeal){const m=S.savedMeals[+d.smeal];const k=portion;m.items.forEach(x=>addFood({...x},true));if(k!==1){/* scale last added */const n=m.items.length;S.food.slice(-n).forEach(f=>{f.kcal=Math.round(f.kcal*k);f.p=Math.round(f.p*k);f.c=Math.round(f.c*k);f.f=Math.round((f.f||0)*k)});save();render()}toast(`Added ${m.name}`);return}
+  if(d.delmeal){S.savedMeals.splice(+d.delmeal,1);save();listFoods();return}
+  if(d.copy!==undefined){copyFrom(eatDay,d.copy||null);return}
+  if(d.savemeal){const items=dayFood(eatDay).filter(x=>x.meal===d.savemeal);openSheet(`<h2>Save ${d.savemeal.toLowerCase()}</h2><p class="muted" style="margin-top:0">${esc(items.map(x=>x.name).join(', '))}</p><label class="f">Name<input id="smName" value="My ${d.savemeal.toLowerCase()}"></label><button class="btn wide" data-act="doSaveMeal" data-m="${d.savemeal}">Save meal</button>`);return}
   if(d.guide){guideSheet(d.guide,d.slot!==undefined&&live?+d.slot:null);return}
   if(d.swap){swapEx(+d.swap,d.n);return}
   if(d.tset){const [i,j]=d.tset.split('.');timedSet(+i,+j);return}
@@ -970,6 +1049,9 @@ document.addEventListener('click',e=>{
     case 'onboard':openOb();break;
     case 'recap':recapSheet();break;
     case 'timer':timerSetup();break;
+    case 'habits':habitSheet();break;
+    case 'addHabit':{const n=$('#hNew').value.trim().slice(0,40);if(!n)break;const id='h'+uid();S.custHabits.push([id,n,'⭐']);S.habits.push(id);save();habitSheet();render();break}
+    case 'doSaveMeal':{const items=dayFood(eatDay).filter(x=>x.meal===d.m).map(({name,kcal,p,c,f})=>({name,kcal,p,c,f}));const n=$('#smName').value.trim()||'My meal';S.savedMeals.unshift({id:uid(),name:n.slice(0,40),items});save();closeSheet();toast(`Saved "${n}". Find it under Meals when adding food.`);break}
     case 'lib':libSheet();break;
     case 'tmStart':tmTotal();if(tmCfg.work<5||tmCfg.rounds<1){toast('Set a work time and rounds');break}runTimer(tmMode==='emom'?emomPhases(tmCfg):intervalPhases(tmCfg),tmMode==='emom'?'EMOM':tmMode==='tabata'?'Tabata':'Intervals');break;
     case 'tmClose':closeTimer();break;
@@ -990,7 +1072,7 @@ document.addEventListener('click',e=>{
     case 'saveBuild':{const n=$('#bName').value.trim();const ex=$('#bEx').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*?)\s+(\d+)\s*x\s*(\d+)(?:\s+(\d+(?:\.\d+)?))?\s*$/i);return m?[m[1],+m[2],+m[3],+(m[4]||0)]:[l,3,10,0]});
       if(!n||!ex.length){toast('Add a name and at least one exercise');break}
       S.custom.unshift({id:'c'+uid(),name:n,tag:$('#bTag').value,min:+$('#bMin').value||30,col:'#1d1613',ex});save();closeSheet();toast('Workout saved');rTrain();break}
-    case 'saveGoals':{const G=S.settings;G.name=$('#gName').value.trim().slice(0,30);G.kcal=Math.max(800,+$('#gKcal').value||G.kcal);G.protein=Math.max(10,+$('#gProt').value||G.protein);G.weekly=Math.min(14,Math.max(1,+$('#gWeek').value||G.weekly));G.targetWeight=+$('#gWt').value||G.targetWeight;save();vib(10);toast('Targets saved');render();break}
+    case 'saveGoals':{const G=S.settings;G.name=$('#gName').value.trim().slice(0,30);G.kcal=Math.max(800,+$('#gKcal').value||G.kcal);G.protein=Math.max(10,+$('#gProt').value||G.protein);G.weekly=Math.min(14,Math.max(1,+$('#gWeek').value||G.weekly));G.targetWeight=+$('#gWt').value||G.targetWeight;G.water=Math.min(6000,Math.max(500,+$('#gWater').value||G.water));save();vib(10);toast('Targets saved');render();break}
     case 'logWeight':if(logWeight($('#wIn').value))$('#wIn').value='';break;
     case 'logWeightSheet':if(logWeight($('#wSheet').value))closeSheet();break;
     case 'export':{const txt=JSON.stringify(S);(navigator.clipboard?.writeText(txt)||Promise.reject()).then(()=>toast('Backup copied. Paste it somewhere safe.'),()=>openSheet(`<h2>Your backup</h2><p class="muted">Select all and copy this text.</p><textarea readonly>${esc(txt)}</textarea><button class="btn wide" data-act="close" style="margin-top:10px">Done</button>`));break}
@@ -1095,7 +1177,7 @@ $('#ob').addEventListener('click',e=>{
     if(S.demo){const n=S.settings.name;S=fresh();S.settings.name=n}
     S.profile={...a,age:+a.age,height:+a.height,weight:+a.weight,act:+a.act,days:+a.days};
     S.plan={days,diet:a.diet};
-    Object.assign(S.settings,{kcal:t.kcal,protein:t.protein,weekly:+a.days,targetWeight:t.tw});
+    Object.assign(S.settings,{kcal:t.kcal,protein:t.protein,weekly:+a.days,targetWeight:t.tw,water:Math.min(4000,Math.max(1500,Math.round(+a.weight*35/250)*250))});
     const k=dkey();if(!S.weights.some(w=>w.date===k))S.weights.push({date:k,kg:+(+a.weight).toFixed(1)});
     save();closeOb();go('today');setTimeout(confetti,250);toast('Your plan is ready. Let\u2019s go!');
   }
