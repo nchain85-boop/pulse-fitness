@@ -266,8 +266,8 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;heigh
 .celebrate b{font:800 30px Outfit}
 @keyframes cfade{from{opacity:0}}@keyframes troph{from{transform:scale(.2) rotate(-25deg);opacity:0}}
 .swatches{display:flex;gap:12px;flex-wrap:wrap}
-.sw{width:48px;height:48px;border-radius:50%;border:3px solid transparent;box-shadow:inset 0 0 0 3px var(--card)}
-.sw.on{border-color:var(--ink)}
+.acc{width:48px;height:48px;border-radius:50%;border:3px solid transparent;box-shadow:inset 0 0 0 3px var(--card)}
+.acc.on{border-color:var(--ink)}
 .hi svg{width:22px;height:22px;color:var(--hot);display:block}
 .ico{width:16px;height:16px;vertical-align:-3px;display:inline-block}
 /* water & habits */
@@ -599,7 +599,7 @@ function rGoals(){ensureWH();
   <div class="card"><h2>Weigh in</h2><div class="row2"><input id="wIn" type="number" inputmode="decimal" step="0.1" placeholder="Weight in kg" style="flex:1"><button class="btn" data-act="logWeight">Log</button></div>
    ${S.weights.slice(-4).reverse().map(w=>`<div class="row2" style="justify-content:space-between;padding:8px 2px;border-bottom:1px solid var(--line)"><span>${parseKey(w.date).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</span><b>${w.kg} kg</b></div>`).join('')}</div>
   <div class="card"><h2>Appearance</h2><div class="seg" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr)">${[['auto','Auto'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button class="${(G.theme||'auto')===k?'on':''}" data-thm="${k}">${l}</button>`).join('')}</div>
-   <div class="swatches">${Object.entries(ACCENTS).map(([k,a])=>`<button class="sw ${(G.accent||'coral')===k?'on':''}" data-accent="${k}" style="background:linear-gradient(135deg,${a[0]},${a[1]})" aria-label="${a[2]}"></button>`).join('')}</div></div>
+   <div class="swatches">${Object.entries(ACCENTS).map(([k,a])=>`<button class="acc ${(G.accent||'coral')===k?'on':''}" data-accent="${k}" style="background:linear-gradient(135deg,${a[0]},${a[1]})" aria-label="${a[2]}"></button>`).join('')}</div></div>
   <div class="card"><h2>Daily habits</h2><p class="muted" style="margin:0 0 12px">${S.habits.length} chosen: ${esc(S.habits.map(id=>allHabits().find(h=>h[0]===id)?.[1]).filter(Boolean).join(', ')||'none')}.</p><button class="btn alt wide" data-act="habits">Choose habits</button></div>
   <div class="card"><h2>Your data</h2><p class="muted" style="margin-top:0">Everything is stored only in this browser on this phone. Copy a backup to keep it safe or move it to another phone.</p>
    <div class="row2"><button class="btn alt" data-act="export">Copy backup</button><button class="btn alt" data-act="import">Restore backup</button><button class="btn ghost" data-act="reset">Erase all</button></div></div>
