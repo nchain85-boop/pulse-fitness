@@ -1,0 +1,43 @@
+# Pulse fitness
+
+A mobile-first fitness and nutrition web app. Log workouts, follow a personal plan, track meals and watch your streaks, records and charts grow. It runs in the phone's browser and can be installed to the home screen like a native app. There are no accounts or ads, and all data stays on your device.
+
+## Features
+
+- **Personal plan:** six quick questions (goal, body stats, activity, training days, equipment, diet) set daily calorie and protein targets (Mifflin-St Jeor) and build a weekly workout schedule and meal plan.
+- **Guided workouts:** 8 ready-made workouts plus a custom builder. Tick off sets, use the automatic rest timer, and finish with a celebration.
+- **Progressive overload:** each exercise is prefilled from last time, with a small suggested increase when you hit every rep.
+- **Personal records and badges:** new records are celebrated, and there are 12 badges to unlock.
+- **Nutrition:** a food log for each meal with about 40 common foods, custom foods, and 3 meal plans scaled to your calorie target.
+- **Streaks:** a day counts when you train or log food. One free streak freeze a week.
+- **Progress:** workouts per week, calories over 7 or 30 days, a body weight trend and a streak calendar.
+- **Weekly recap:** a summary of last week, coach's notes, and the plan adjusts if the week felt too hard or too easy.
+- **Share cards:** images of a finished workout, your streak or your week, ready for stories.
+- **Works offline** once loaded, with light and dark themes.
+
+## Run it
+
+It's a static site with no build step. Open `index.html`, or serve the folder:
+
+```sh
+npx serve .
+```
+
+On Android, open the hosted address in Chrome and choose **Add to Home screen** (or **Install app**).
+
+## Data
+
+Everything is stored in the browser's `localStorage` under the key `pulse.v1`. **Goals → Copy backup** exports it as text and **Restore backup** imports it.
+
+## Roadmap
+
+- Accounts and sync across devices
+- Reminders and notifications
+- Health Connect, Google Fit and wearable import
+- Barcode scanning and a larger food database
+- AI-generated workouts and meal suggestions
+- Friends and group challenges
+
+## Disclaimer
+
+Targets and plans are general guidance, not medical advice.
