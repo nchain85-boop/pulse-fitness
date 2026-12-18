@@ -17,7 +17,9 @@ A mobile-first fitness and nutrition web app. Log workouts, follow a personal pl
 - **Progress:** workouts per week, calories over 7 or 30 days, a body weight trend and a streak calendar.
 - **Weekly recap:** a summary of last week, coach's notes, and the plan adjusts if the week felt too hard or too easy.
 - **Share cards:** images of a finished workout, your streak or your week, ready for stories.
-- **Works offline** once loaded, with light and dark themes.
+- **Look and feel:** illustrated workout covers, nested activity rings, a streak flame that grows, a header that changes with the time of day, rolling numbers, swipeable tabs, and a full-screen celebration for new records.
+- **Themes:** auto, light or dark mode and four accent colours (coral, ocean, forest, violet).
+- **Works offline** once loaded.
 
 ## Run it
 
