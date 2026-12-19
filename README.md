@@ -62,6 +62,10 @@ npm run test:e2e     # browser journeys and accessibility checks (needs Playwrig
 
 See `docs/implementation-register.md` for what each test covers, and `docs/feasibility.md` for accounts, health integrations and buddies.
 
+## Link previews
+
+`index.html` carries Open Graph and Twitter tags so the GitHub Pages link shows a large preview card in WhatsApp, iMessage, Facebook, X and Slack. The card image is `icons/og-image.jpg` (1200×630, under 300 KB so WhatsApp shows it). The tags use absolute URLs to `https://nchain85-boop.github.io/pulse-fitness/`, so update them if the site moves. WhatsApp caches previews per link; add `?v=2` to the URL to see a changed card straight away.
+
 ## Roadmap
 
 - Accounts and sync across devices
