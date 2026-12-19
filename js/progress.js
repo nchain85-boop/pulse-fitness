@@ -30,7 +30,7 @@ function histRow(x,i){return `<button class="hrow2" data-hist="${i}"><div><b>${e
 function histSheet(){
   const idx=S.sessions.map((x,i)=>i).sort((a,b)=>S.sessions[b].date.localeCompare(S.sessions[a].date)||(S.sessions[b].ts||0)-(S.sessions[a].ts||0));
   const groups=[];idx.forEach(i=>{const d=parseKey(S.sessions[i].date),m=d.toLocaleDateString(undefined,{month:'long',year:'numeric'});let g=groups.at(-1);if(!g||g.m!==m)groups.push(g={m,items:[]});g.items.push(i)});
-  openSheet(`<h2>Workout history</h2><p class="muted" style="margin-top:-4px">${S.sessions.length} workout${S.sessions.length===1?'':'s'} in total. Tap one to see the sets, change the date or delete it.</p>
+  openSheet(`<h2>Workout history</h2><p class="muted" style="margin-top:-4px">${PL.plural(S.sessions.length,'workout')} in total. Tap one to see the sets, change the date or delete it.</p>
   <div class="hist">${groups.map(g=>`<h3 class="hm">${g.m} <span>${g.items.length}</span></h3>${g.items.map(i=>histRow(S.sessions[i],i)).join('')}`).join('')||'<div class="empty">No workouts yet.</div>'}</div>`);
 }
 let histI=-1;
@@ -38,7 +38,7 @@ function sesSheet(i){
   const x=S.sessions[i];if(!x)return;histI=i;
   const ex=x.ex||[];
   openSheet(`<h2>${esc(x.name)}</h2><p class="muted" style="margin-top:-4px">${parseKey(x.date).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'})} · ${fmtT(x.dur)} · ${x.sets} set${x.sets===1?'':'s'}${x.vol?` · ${volD(x.vol).toLocaleString()} ${wU()} lifted`:''}</p>
-  ${ex.length?ex.map(e=>`<div class="hex"><b>${esc(e.n.replace(' (sec)',''))}</b><div class="hsets">${e.sets.map((st,j)=>`<span>${j+1}. ${isSec(e.n)?st.r+' sec':st.r+' reps'}${st.kg?` @ ${toW(st.kg)} ${wU()}`:''}</span>`).join('')}</div></div>`).join(''):'<p class="muted">This workout was logged before Pulse kept set details.</p>'}
+  ${ex.length?ex.map(e=>`<div class="hex"><button class="link" data-exprog="${esc(e.n)}" style="font-weight:700;padding:0;min-height:32px">${esc(e.n.replace(' (sec)',''))} ›</button><div class="hsets">${e.sets.map((st,j)=>`<span>${j+1}. ${isSec(e.n)?st.r+' sec':st.r+' reps'}${st.kg?` @ ${toW(st.kg)} ${wU()}`:''}</span>`).join('')}</div></div>`).join(''):'<p class="muted">This workout was logged before Pulse kept set details.</p>'}
   <label class="f" style="margin-top:12px">Date<input id="hDate" type="date" max="${dkey()}" value="${x.date}"></label>
   <div class="g2"><button class="btn alt" data-act="histDate">Save date</button><button class="btn ghost" data-act="histDel" style="color:#d93b3b">Delete workout</button></div>
   <button class="btn ghost wide" data-act="history" style="margin-top:8px">Back to history</button>`);
@@ -47,6 +47,9 @@ function fmtPR(p){return p.k==='kg'?`${toW(p.v)} ${wU()}`:p.k==='s'?`${p.v} sec`
 
 /* ---------- badges ---------- */
 const BADGES=[
+ ['f1','First meal','Log your first meal',s=>s.food.length>=1,'#e8590c'],
+ ['wt1','First weigh-in','Log your weight once',s=>s.weights.length>=1,'#7a6c64'],
+ ['h1','First habit','Tick off a daily habit',s=>Object.values(s.habitLog||{}).some(a=>a.length),'#37b24d'],
  ['w1','First workout','Finish your first session',s=>s.sessions.length>=1,'#ff5a36'],
  ['w10','Ten down','Finish 10 workouts',s=>s.sessions.length>=10,'#ff5a36'],
  ['w25','Regular','Finish 25 workouts',s=>s.sessions.length>=25,'#e0457b'],
@@ -56,6 +59,8 @@ const BADGES=[
  ['s30','Unstoppable','30-day streak',s=>s._st.cur>=30,'#d9480f'],
  ['pr1','Record breaker','Set your first personal record',s=>Math.max(s.prCount||0,Object.keys(s.prs||{}).length)>=1,'#0f8f8a'],
  ['pr10','Getting strong','Set 10 personal records',s=>Math.max(s.prCount||0,Object.keys(s.prs||{}).length)>=10,'#0f8f8a'],
+ ['wk1','Week one','Do every planned session in your first plan week',s=>weekOne(s),'#2f8a4c'],
+ ['short1','Still showed up','Finish a 15-minute version of a workout',s=>s.sessions.some(x=>x.short),'#e8590c'],
  ['wk','Full week','Hit your weekly workout goal',s=>fullWeek(s),'#2f8a4c'],
  ['pro','Protein pro','Hit your protein goal 5 days',s=>proteinDays(s)>=5,'#1b6fa0'],
  ['wt','Checking in','Log your weight 4 times',s=>s.weights.length>=4,'#7a6c64'],
@@ -63,14 +68,16 @@ const BADGES=[
  ['habit','Habit hero','Finish all your habits 7 days',s=>Object.values(s.habitLog||{}).filter(a=>s.habits?.length&&s.habits.every(h=>a.includes(h))).length>=7,'#37b24d']
 ];
 function fullWeek(s){const c={};s.sessions.forEach(x=>{const k=dkey(weekStart(parseKey(x.date)));c[k]=(c[k]||0)+1});return Object.values(c).some(n=>n>=s.settings.weekly)}
-function proteinDays(s){const c={};s.food.forEach(f=>c[f.date]=(c[f.date]||0)+(+f.p||0));return Object.values(c).filter(v=>v>=s.settings.protein).length}
+// The first plan week: every planned day on or after the start is done.
+function weekOne(s){if(!s.plan?.start)return false;const ws=weekStart(parseKey(s.plan.start)),days=s.plan.days.map((x,i)=>x&&dkey(addDays(ws,i))>=s.plan.start?dkey(addDays(ws,i)):null).filter(Boolean);return days.length>0&&days.every(k=>s.sessions.some(x=>x.date===k))}
+function proteinDays(s){if(s.settings.protein==null)return 0;const c={};s.food.forEach(f=>c[f.date]=(c[f.date]||0)+(+f.p||0));return Object.values(c).filter(v=>v>=s.settings.protein).length}
 function checkBadges(quiet){
   const first=!S.badges;S.badges=S.badges||{};S._st=streakInfo();const got=[];
   BADGES.forEach(b=>{if(!S.badges[b[0]]&&b[3](S)){S.badges[b[0]]=dkey();got.push(b)}});
   delete S._st;if(got.length){save();if(!quiet&&!first){setTimeout(()=>{got.forEach(b=>badgeFlip(b))},400)}}
   return got;
 }
-const medal=(b,on)=>`<div class="badge ${on?'on':''}" style="--c:${b[4]}"><div class="md">${on?icon.bolt:icon.lock}</div><b>${b[1]}</b><span>${b[2]}</span></div>`;
+const medal=(b,on)=>`<div class="badge ${on?'on':''}" style="--c:${b[4]}" role="img" aria-label="${b[1]}: ${b[2]}. ${on?'Earned':'Not earned yet'}"><div class="md" aria-hidden="true">${on?icon.bolt:icon.lock}</div><b>${b[1]}</b><span>${b[2]}</span></div>`;
 
 /* ---------- weekly recap ---------- */
 function recap(ws){
@@ -79,38 +86,39 @@ function recap(ws){
   const byDay={};fd.forEach(f=>{byDay[f.date]=byDay[f.date]||{k:0,p:0};byDay[f.date].k+=+f.kcal||0;byDay[f.date].p+=+f.p||0});
   const days=Object.values(byDay),wts=S.weights.filter(x=>inR(x.date)),prev=S.weights.filter(x=>parseKey(x.date)<ws).at(-1);
   const last=wts.at(-1),first=prev||wts[0];
-  return {ws,workouts:ses.length,goal:S.settings.weekly,min:Math.round(sum(ses,'dur')/60),vol:Math.round(sum(ses,'vol')),
-    kcalAvg:days.length?Math.round(days.reduce((a,d)=>a+d.k,0)/days.length):0,logged:days.length,protDays:days.filter(d=>d.p>=S.settings.protein).length,
+  return {ws,workouts:ses.length,goal:S.plan?Math.max(1,weekPlanned(ws)):S.settings.weekly,min:Math.round(sum(ses,'dur')/60),vol:Math.round(sum(ses,'vol')),
+    kcalAvg:days.length?Math.round(days.reduce((a,d)=>a+d.k,0)/days.length):0,logged:days.length,protDays:S.settings.protein==null?0:days.filter(d=>d.p>=S.settings.protein).length,
     wDelta:last&&first&&last!==first?+(last.kg-first.kg).toFixed(1):null,prs:Object.values(S.prs||{}).filter(p=>inR(p.date)).length,
     badges:Object.values(S.badges||{}).filter(inR).length,streak:streakInfo().cur};
 }
 const wkLabel=ws=>`${ws.toLocaleDateString(undefined,{day:'numeric',month:'short'})} to ${addDays(ws,6).toLocaleDateString(undefined,{day:'numeric',month:'short'})}`;
-function recapHeadline(r){return r.workouts>=r.goal?'You hit your workout goal.':r.workouts?`${r.workouts} of ${r.goal} workouts. Keep building.`:'A quiet week. Fresh start now.'}
-function recapSheet(ws=addDays(weekStart(),-7)){
-  const r=recap(ws),G=S.settings,P=S.profile;S.recapSeen=dkey(weekStart());save();
+function recapHeadline(r){return r.workouts>=r.goal?'You hit your workout goal.':r.workouts?`${r.workouts} of ${PL.plural(r.goal,'workout')}. Keep building.`:'A quiet week. A fresh one starts now.'}
+// Recaps only cover full weeks since the person started. Before then, the sheet says when the first arrives.
+function recapSheet(ws){
+  const lw=PL.lastEligibleWeek(trackStart(),new Date());
+  if(!ws){if(!lw){openSheet(`<h2>Weekly recap</h2><p>Your first recap arrives on <b>${fmtDayLong(PL.firstRecapDate(trackStart()))}</b>, after your first full week.</p><p class="muted">It sums up your workouts, food, protein and weight for the week, with a few notes on what to try next.</p><button class="btn wide" data-act="close">Got it</button>`);return}ws=parseKey(lw)}
+  const r=recap(ws),G=S.settings,P=S.profile,wk=dkey(ws);S.recapSeen=dkey(weekStart());save();
   const tips=[];
-  if(r.workouts>=r.goal)tips.push('You trained every planned day. If it felt easy, add a day or push the weights.');
-  else if(r.workouts)tips.push(`You were ${r.goal-r.workouts} short of your goal. Pick fixed times in your calendar for next week.`);
-  if(r.logged&&r.kcalAvg>G.kcal*1.1)tips.push(`You averaged ${r.kcalAvg} kcal, above your ${G.kcal} target. Try filling days from your meal plan.`);
-  if(r.logged&&r.protDays<Math.min(3,r.logged))tips.push('Protein was low on most days. A shake or Greek yogurt is an easy fix.');
-  const stalled=P&&P.goal==='lose'&&r.wDelta!==null&&r.wDelta>=0;
-  if(stalled)tips.push('Your weight did not drop this week. If that happens two weeks running, take 100 kcal off your target.');
-  const stats=[[r.workouts+'/'+r.goal,'workouts'],[r.min,'minutes'],[volD(r.vol).toLocaleString(),wU()+' lifted'],[r.kcalAvg||'–','avg kcal'],[r.protDays,'protein days'],[r.wDelta===null?'–':(r.wDelta>0?'+':'')+toW(r.wDelta,.1).toFixed(1),wU()+' change']];
+  if(r.workouts>=r.goal)tips.push('You did every planned session. If it felt easy, say so below and Pulse can suggest a step up.');
+  else if(r.workouts)tips.push(`You did ${r.workouts} of ${PL.plural(r.goal,'planned session')}. Picking fixed times in your calendar can help.`);
+  if(G.kcal&&r.logged&&r.kcalAvg>G.kcal*1.1)tips.push(`You averaged ${r.kcalAvg.toLocaleString()} kcal, above your ${G.kcal.toLocaleString()} target. Logging meals from your plan can help.`);
+  if(G.protein&&r.logged&&r.protDays<Math.min(3,r.logged))tips.push('Protein was below target on most days. Greek yogurt, eggs or beans are easy additions.');
+  const stalled=P&&P.goal==='lose'&&G.kcal&&r.wDelta!==null&&r.wDelta>=0&&G.kcal-100>=safeFloor();
+  if(stalled)tips.push('Your weight didn\u2019t drop this week. Weekly changes are noisy; if it happens two weeks running you could take 100 kcal off your target.');
+  const stats=[[r.workouts+' of '+r.goal,'workouts'],[r.min,r.min===1?'minute':'minutes'],[volD(r.vol).toLocaleString(),wU()+' lifted'],[r.kcalAvg?r.kcalAvg.toLocaleString():'–','avg kcal'],[G.protein==null?'–':r.protDays,'protein days'],[r.wDelta===null?'–':(r.wDelta>0?'+':'')+toW(r.wDelta,.1).toFixed(1),wU()+' change']];
+  const fl=S.feel?.[wk];
   openSheet(`<div class="muted">${wkLabel(ws)}</div><h2 style="margin-top:4px">${recapHeadline(r)}</h2>
    <div class="g3" style="margin-bottom:14px">${stats.map(([v,l],i)=>`<div class="kpi" style="background:var(--bg);animation:rise .5s ${i*.05}s both"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
-   ${r.prs||r.badges?`<p style="margin:0 0 12px">${icon.trophy.replace('<svg','<svg class="ico"')} ${r.prs} new record${r.prs===1?'':'s'} · ${r.badges} badge${r.badges===1?'':'s'} unlocked</p>`:''}
-   ${tips.length?`<div class="prs"><h3>Coach's notes</h3>${tips.map(t=>`<p style="margin:6px 0;font-size:15px">${esc(t)}</p>`).join('')}</div>`:''}
-   ${P?`<h3 style="font-size:18px;margin:4px 0 8px">How did last week feel?</h3><div class="g3" style="margin-bottom:12px"><button class="btn alt sm" data-feel="-1">Too hard</button><button class="btn alt sm" data-feel="0">Just right</button><button class="btn alt sm" data-feel="1">Too easy</button></div>`:''}
+   ${r.prs||r.badges?`<p style="margin:0 0 12px">${icon.trophy.replace('<svg','<svg class="ico" aria-hidden="true"')} ${PL.plural(r.prs,'new record')} · ${PL.plural(r.badges,'badge')} earned</p>`:''}
+   ${tips.length?`<div class="prs"><h3>Notes for next week</h3>${tips.map(t=>`<p style="margin:6px 0;font-size:15px">${esc(t)}</p>`).join('')}</div>`:''}
+   ${P?`<h3 style="font-size:18px;margin:4px 0 8px">How did that week feel?</h3><div class="g3" role="group" aria-label="How the week felt" style="margin-bottom:6px">${[[-1,'Too hard'],[0,'Just right'],[1,'Too easy']].map(([v,l])=>`<button class="btn ${fl===v?'':'alt'} sm" data-feel="${v}" data-ws="${wk}" aria-pressed="${fl===v}">${l}</button>`).join('')}</div><p class="muted" style="font-size:13px;margin:0 0 12px">Pulse uses this to suggest one small change for the coming week. Nothing changes unless you accept it.</p>`:''}
    ${stalled?`<button class="btn ghost wide" data-act="trimKcal" style="margin-bottom:10px">Take 100 kcal off my target</button>`:''}
-   <div class="g2"><button class="btn ghost" data-act="close">Close</button><button class="btn" data-share="week" data-ws="${dkey(ws)}">Share my week</button></div>`);
+   <div class="g2"><button class="btn ghost" data-act="close">Close</button><button class="btn" data-share="week" data-ws="${wk}">Share my week</button></div>`);
 }
-function adjustPlan(dir){
-  const P=S.profile;let msg='Thanks. Your plan stays the same.';
-  if(P&&dir){const n=Math.min(6,Math.max(2,P.days+dir));
-    if(n!==P.days){P.days=n;S.plan.days=buildWeek(P);S.settings.weekly=n;msg=dir>0?`Nice. Your plan now has ${n} sessions a week.`:`Done. Your plan now has ${n} sessions a week.`}
-    else msg=dir>0?'You are already on 6 days. Push the weights instead.':'You are already on 2 days, the minimum.';}
-  save();closeSheet();toast(msg);render();
-}
+// Records how a week felt. If this week's suggestion hasn't been answered yet, it's worked out again.
+function recordFeel(v,wk){S.feel=S.feel||{};S.feel[wk]=v;const cur=dkey(weekStart());if(S.adapt?.[cur]&&['pending','info'].includes(S.adapt[cur].status))delete S.adapt[cur];save();
+  $$('#sheet [data-feel]').forEach(b=>{const on=+b.dataset.feel===v;b.classList.toggle('alt',!on);b.setAttribute('aria-pressed',on)});
+  toast(v===0?'Thanks. Your plan stays as it is.':'Thanks. Check Today for a suggested change.');render()}
 
 /* ---------- share cards ---------- */
 async function drawCard(kind,o){
@@ -274,8 +282,8 @@ function guideSheet(name,slot){
   openSheet(`<div class="figbox">${figSVG(pat)}</div><h2 style="margin-top:12px">${esc(name.replace(' (sec)',''))}</h2>
    <div class="chips" style="padding:0 0 10px">${mus.split(', ').map(m=>`<span class="chip">${esc(m[0].toUpperCase()+m.slice(1))}</span>`).join('')}</div>
    <h3 style="font-size:17px;margin-bottom:6px">How to do it</h3><ol class="cues">${cues.map(c=>`<li>${esc(c)}</li>`).join('')}</ol>
-   ${S.prs?.[name]?`<p class="muted">Your record: <b style="color:var(--hot)">${fmtPR(S.prs[name])}</b></p>`:''}
-   ${swaps.length?`<h3 style="font-size:17px;margin:12px 0 8px">${slot!=null?'Swap for':'Similar exercises'}</h3><div class="flist" style="max-height:none">${swaps.map(n=>`<button class="fopt press" ${slot!=null?`data-swap="${slot}" data-n="${esc(n)}"`:`data-guide="${esc(n)}"`}><span><b>${esc(n.replace(' (sec)',''))}</b><br><small class="muted">${esc(exInfo(n)[1])}</small></span><span style="color:var(--hot);font-weight:600">${slot!=null?'Swap':'View'}</span></button>`).join('')}</div>`:''}
+   ${S.prs?.[name]?`<p class="muted">Your record: <b style="color:var(--hott)">${fmtPR(S.prs[name])}</b></p>`:''}
+   ${swaps.length?`<h3 style="font-size:17px;margin:12px 0 8px">${slot!=null?'Swap for':'Similar exercises'}</h3><div class="flist" style="max-height:none">${swaps.map(n=>`<button class="fopt press" ${slot!=null?`data-swap="${slot}" data-n="${esc(n)}"`:`data-guide="${esc(n)}"`}><span><b>${esc(n.replace(' (sec)',''))}</b><br><small class="muted">${esc(exInfo(n)[1])}</small></span><span style="color:var(--hott);font-weight:600">${slot!=null?'Swap':'View'}</span></button>`).join('')}</div>`:''}
    <button class="btn ghost wide" data-act="close">Close</button>`);
   animateFigure($('#sheet .fig'));
 }

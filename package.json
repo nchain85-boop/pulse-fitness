@@ -1,0 +1,13 @@
+{
+  "name": "pulse-fitness",
+  "private": true,
+  "description": "Pulse: a local-first fitness and nutrition PWA. No build step; these scripts only run the tests.",
+  "scripts": {
+    "test": "node --test tests/plan.test.js",
+    "test:e2e": "node --test --test-concurrency=1 tests/e2e/journeys.test.js tests/e2e/a11y.test.js",
+    "test:all": "npm test && npm run test:e2e"
+  },
+  "devDependencies": {
+    "axe-core": "^4.10.0"
+  }
+}
