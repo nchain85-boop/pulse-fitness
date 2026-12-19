@@ -6,9 +6,10 @@ const dkey=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.get
 const parseKey=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const uid=()=>Math.random().toString(36).slice(2,9);
+const exName=n=>String(n).replace(' (sec)','');
 const fmtT=s=>Math.floor(s/60)+':'+pad(Math.floor(s%60));
 const DAYS=['S','M','T','W','T','F','S'];
-const vib=n=>{try{if(window.S_ON?.haptics!==false)navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
+const vib=n=>{try{if(window.S_ON?.haptics!==false&&navigator.userActivation?.hasBeenActive!==false)navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
 const icon={
  today:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
  train:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>',
@@ -34,25 +35,30 @@ const icon={
  trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4"/></svg>',
  snow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10M9 4l3 2 3-2M9 20l3-2 3 2"/></svg>',
  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+ gear:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
  scale:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M9 9a4 4 0 0 1 6 0l-3 3"/></svg>'
 };
 
 /* ---------- catalogue ---------- */
+const EQ_LABEL={gym:'Gym',db:'Dumbbells',none:'No equipment'};
 const LIB=[
- {id:'full',name:'Full body strength',tag:'Strength',min:45,col:'#ff5a36',ex:[['Goblet squat',3,10,16],['Push-up',3,12,0],['Dumbbell row',3,10,14],['Romanian deadlift',3,10,20],['Plank (sec)',3,40,0]]},
- {id:'upper',name:'Upper body push & pull',tag:'Strength',min:40,col:'#e0457b',ex:[['Bench press',4,8,40],['Pull-up',3,6,0],['Overhead press',3,10,20],['Seated cable row',3,12,35],['Bicep curl',3,12,10]]},
- {id:'legs',name:'Leg day',tag:'Strength',min:50,col:'#8a4fff',ex:[['Back squat',4,6,60],['Walking lunge',3,12,12],['Leg press',3,12,90],['Calf raise',3,15,30],['Hamstring curl',3,12,25]]},
- {id:'hiit',name:'20-minute HIIT',tag:'Cardio',min:20,col:'#ff8a3d',ex:[['Burpees (sec)',4,40,0],['Mountain climbers (sec)',4,40,0],['Jump squats (sec)',4,40,0],['High knees (sec)',4,40,0]]},
- {id:'core',name:'Core blast',tag:'Core',min:15,col:'#0f8f8a',ex:[['Dead bug',3,12,0],['Side plank (sec)',3,30,0],['Bicycle crunch',3,20,0],['Hollow hold (sec)',3,30,0]]},
- {id:'db',name:'Dumbbell total body',tag:'Strength',min:40,col:'#c2255c',ex:[['Dumbbell squat',3,12,12],['Dumbbell floor press',3,10,14],['One-arm row',3,10,14],['Reverse lunge',3,10,10],['Shoulder press',3,10,10]]},
- {id:'bw',name:'Bodyweight full body',tag:'Strength',min:30,col:'#d9480f',ex:[['Squat',3,15,0],['Push-up',3,10,0],['Glute bridge',3,15,0],['Table row',3,8,0],['Plank (sec)',3,40,0]]},
- {id:'express',name:'10-minute express',tag:'Quick',min:10,col:'#e8590c',ex:[['Jump squats (sec)',3,30,0],['Push-up',3,10,0],['Mountain climbers (sec)',3,30,0],['Plank (sec)',2,40,0]]},
- {id:'tabata',name:'Tabata burner',tag:'Cardio',min:12,col:'#f03e3e',ex:[['Burpees (sec)',8,20,0],['High knees (sec)',8,20,0]]},
- {id:'run',name:'Run intervals',tag:'Cardio',min:25,col:'#1c7ed6',ex:[['Easy jog (sec)',1,300,0],['Fast run (sec)',6,60,0],['Walk recovery (sec)',6,90,0]]},
- {id:'glutes',name:'Glutes & legs at home',tag:'Strength',min:30,col:'#ae3ec9',ex:[['Squat',4,15,0],['Glute bridge',4,15,0],['Reverse lunge',3,12,0],['Calf raise',3,20,0],['Side plank (sec)',2,30,0]]},
- {id:'arms',name:'Arms & shoulders',tag:'Strength',min:35,col:'#d6336c',ex:[['Overhead press',3,10,20],['Lateral raise',3,12,6],['Bicep curl',3,12,10],['Tricep dip',3,10,0],['Face pull',3,15,15]]},
- {id:'yoga',name:'Yoga for recovery',tag:'Recovery',min:20,col:'#37b24d',ex:[['Downward dog (sec)',3,40,0],["Child's pose (sec)",2,60,0],['Cat-cow',2,10,0],['Hip 90/90',2,8,0],['Thoracic rotation',2,10,0]]},
- {id:'mob',name:'Mobility flow',tag:'Recovery',min:15,col:'#2f8a4c',ex:[['Cat-cow',2,10,0],["World's greatest stretch",2,6,0],['Hip 90/90',2,8,0],['Thoracic rotation',2,10,0]]}
+ {id:'full',eq:'db',name:'Full body strength',tag:'Strength',min:45,col:'#ff5a36',ex:[['Goblet squat',3,10,16],['Push-up',3,12,0],['Dumbbell row',3,10,14],['Romanian deadlift',3,10,20],['Plank (sec)',3,40,0]]},
+ {id:'upper',eq:'gym',name:'Upper body push & pull',tag:'Strength',min:40,col:'#e0457b',ex:[['Bench press',4,8,40],['Pull-up',3,6,0],['Overhead press',3,10,20],['Seated cable row',3,12,35],['Bicep curl',3,12,10]]},
+ {id:'legs',eq:'gym',name:'Leg day',tag:'Strength',min:50,col:'#8a4fff',ex:[['Back squat',4,6,60],['Walking lunge',3,12,12],['Leg press',3,12,90],['Calf raise',3,15,30],['Hamstring curl',3,12,25]]},
+ {id:'hiit',eq:'none',name:'20-minute HIIT',tag:'Cardio',min:20,col:'#ff8a3d',ex:[['Burpees (sec)',4,40,0],['Mountain climbers (sec)',4,40,0],['Jump squats (sec)',4,40,0],['High knees (sec)',4,40,0]]},
+ {id:'core',eq:'none',name:'Core blast',tag:'Core',min:15,col:'#0f8f8a',ex:[['Dead bug',3,12,0],['Side plank (sec)',3,30,0],['Bicycle crunch',3,20,0],['Hollow hold (sec)',3,30,0]]},
+ {id:'db',eq:'db',name:'Dumbbell total body',tag:'Strength',min:40,col:'#c2255c',ex:[['Dumbbell squat',3,12,12],['Dumbbell floor press',3,10,14],['One-arm row',3,10,14],['Reverse lunge',3,10,10],['Shoulder press',3,10,10]]},
+ {id:'bw',eq:'none',name:'Bodyweight full body',tag:'Strength',min:30,col:'#d9480f',ex:[['Squat',3,15,0],['Push-up',3,10,0],['Glute bridge',3,15,0],['Table row',3,8,0],['Plank (sec)',3,40,0]]},
+ {id:'dbupper',eq:'db',name:'Dumbbell upper body',tag:'Strength',min:40,col:'#b5179e',ex:[['Dumbbell floor press',4,10,14],['One-arm row',4,10,14],['Shoulder press',3,10,10],['Bicep curl',3,12,8],['Tricep dip',3,10,0]]},
+ {id:'dblower',eq:'db',name:'Dumbbell lower body',tag:'Strength',min:40,col:'#7048e8',ex:[['Goblet squat',4,10,16],['Romanian deadlift',4,10,16],['Reverse lunge',3,10,10],['Glute bridge',3,15,0],['Calf raise',3,15,0]]},
+ {id:'bwupper',eq:'none',name:'Bodyweight upper body',tag:'Strength',min:30,col:'#e8590c',ex:[['Push-up',4,10,0],['Table row',4,8,0],['Tricep dip',3,10,0],['Plank (sec)',3,40,0],['Side plank (sec)',2,30,0]]},
+ {id:'express',eq:'none',name:'10-minute express',tag:'Quick',min:10,col:'#e8590c',ex:[['Jump squats (sec)',3,30,0],['Push-up',3,10,0],['Mountain climbers (sec)',3,30,0],['Plank (sec)',2,40,0]]},
+ {id:'tabata',eq:'none',name:'Tabata burner',tag:'Cardio',min:12,col:'#f03e3e',ex:[['Burpees (sec)',8,20,0],['High knees (sec)',8,20,0]]},
+ {id:'run',eq:'none',name:'Run intervals',tag:'Cardio',min:25,col:'#1c7ed6',ex:[['Easy jog (sec)',1,300,0],['Fast run (sec)',6,60,0],['Walk recovery (sec)',6,90,0]]},
+ {id:'glutes',eq:'none',name:'Glutes & legs at home',tag:'Strength',min:30,col:'#ae3ec9',ex:[['Squat',4,15,0],['Glute bridge',4,15,0],['Reverse lunge',3,12,0],['Calf raise',3,20,0],['Side plank (sec)',2,30,0]]},
+ {id:'arms',eq:'gym',name:'Arms & shoulders',tag:'Strength',min:35,col:'#d6336c',ex:[['Overhead press',3,10,20],['Lateral raise',3,12,6],['Bicep curl',3,12,10],['Tricep dip',3,10,0],['Face pull',3,15,15]]},
+ {id:'yoga',eq:'none',name:'Yoga for recovery',tag:'Recovery',min:20,col:'#37b24d',ex:[['Downward dog (sec)',3,40,0],["Child's pose (sec)",2,60,0],['Cat-cow',2,10,0],['Hip 90/90',2,8,0],['Thoracic rotation',2,10,0]]},
+ {id:'mob',eq:'none',name:'Mobility flow',tag:'Recovery',min:15,col:'#2f8a4c',ex:[['Cat-cow',2,10,0],["World's greatest stretch",2,6,0],['Hip 90/90',2,8,0],['Thoracic rotation',2,10,0]]}
 ];
 const FOODS=[
  ['Oats, 1 cup cooked',158,6,27,3],['Greek yogurt, 170g',100,17,6,0],['Banana',105,1,27,0],['Apple',95,0,25,0],['Blueberries, 1 cup',84,1,21,0],
@@ -64,46 +70,51 @@ const FOODS=[
  ['Milk, glass',122,8,12,5],['Oat milk latte',130,3,17,5],['Orange juice, glass',112,2,26,0],['Pizza slice',285,12,36,10],['Burger',540,30,40,28],
  ['Chicken wrap',420,30,40,14],['Sushi, 8 pieces',350,14,60,5],['Burrito bowl',650,35,75,20],['Cottage cheese, 1 cup',206,28,8,9],['Rice cakes, 2',70,2,15,0]
 ];
+// Meal plans are built from the sourced food list in foods.js (USDA values), then scaled to the person's target.
 const PLANS=[
- {id:'bal',name:'Balanced',col:'#ff5a36',kcal:2000,meals:{Breakfast:[0,4,1],Lunch:[35],Dinner:[11,17,21],Snacks:[1,27]}},
- {id:'hp',name:'High protein',col:'#8a4fff',kcal:2150,meals:{Breakfast:[6,7],Lunch:[10,15,20],Dinner:[12,18,21],Snacks:[25,38]}},
- {id:'pb',name:'Plant-based',col:'#2f8a4c',kcal:1900,meals:{Breakfast:[0,8,2],Lunch:[23,7],Dinner:[13,19,22],Snacks:[28,27]}}
+ {id:'bal',name:'Balanced',col:'#ff5a36',meals:{Breakfast:['Porridge oats, cooked with water, 1 bowl','Blueberries, 1 cup','Greek yogurt, plain, 0%, 170g'],Lunch:['Wholemeal pitta, 1 large','Chicken breast, cooked, 150g','Hummus, 2 tbsp','Romaine lettuce, 2 cups'],Dinner:['Salmon fillet, cooked, 150g','Sweet potato, baked, medium','Broccoli, cooked, 1 cup'],Snacks:['Apple, medium','Almonds, 30g']}},
+ {id:'hp',name:'High protein',col:'#8a4fff',meals:{Breakfast:['Eggs, scrambled, 2','Wholemeal bread, 1 slice','Greek yogurt, plain, 0%, 170g'],Lunch:['Chicken breast, cooked, 150g','Brown rice, cooked, 1 cup','Romaine lettuce, 2 cups'],Dinner:['Lean beef mince, cooked, 150g','Potatoes, boiled, 200g','Broccoli, cooked, 1 cup'],Snacks:['Cottage cheese, 1 cup','Banana, medium']}},
+ {id:'pb',name:'Plant-based',col:'#2f8a4c',meals:{Breakfast:['Porridge oats, cooked with water, 1 bowl','Peanut butter, 1 tbsp','Banana, medium'],Lunch:['Lentils, cooked, 1 cup','Wholemeal bread, 1 slice','Tomato, medium'],Dinner:['Tofu, firm, 150g','Quinoa, cooked, 1 cup','Mixed vegetables, frozen, cooked, 1 cup'],Snacks:['Hummus, 2 tbsp','Carrot, medium','Almonds, 30g']}}
 ];
+const FOODIX=new Map(FOODDB.map(r=>[r[0],r]));
+// A food from the sourced list as a log entry shape.
+function PF(name){const r=FOODIX.get(name)||FOODS.find(f=>f[0]===name);return r?{name:r[0],kcal:r[1],p:r[2],c:r[3],f:r[4]}:{name,kcal:0,p:0,c:0,f:0}}
 const MEALS=['Breakfast','Lunch','Dinner','Snacks'];
 
 /* ---------- state ---------- */
 const KEY='pulse.v1';
-const fresh=()=>({settings:{name:'',kcal:2100,protein:140,weekly:4,targetWeight:75,unit:'kg'},custom:[],sessions:[],food:[],weights:[],best:0,demo:false});
+const fresh=()=>({v:2,started:dkey(),settings:{name:'',kcal:2100,protein:140,weekly:4,targetWeight:75,unit:'kg'},custom:[],sessions:[],food:[],weights:[],best:0,demo:false});
+// Fresh data that keeps the person's display settings. keepSetup also keeps their choice to skip setup (used by Start fresh).
+function freshKeep(o,keepSetup){const n=fresh(),g=o?.settings||{};['name','unit','theme','accent','sound','haptics'].forEach(k=>{if(g[k]!==undefined)n.settings[k]=g[k]});if(keepSetup){['obSkipped','planPromptOff'].forEach(k=>{if(o[k])n[k]=o[k]})}return n}
 let S;
 function syncToggles(){window.S_ON={haptics:S.settings.haptics!==false}}
 function save(){syncToggles();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function seedDemo(){
-  S.demo=true;const t=new Date();
+  S.demo=true;const t=new Date();S.started=dkey(addDays(t,-28));
   for(let i=27;i>=1;i--){
     const d=dkey(addDays(t,-i));
     if([1,3,5].includes(addDays(t,-i).getDay())||(i<6&&i%2===0)){
       const w=LIB[(i*7)%LIB.length];S.sessions.push({id:uid(),date:d,name:w.name,tid:w.id,dur:w.min*60-120+i*13,sets:w.ex.reduce((a,e)=>a+e[1],0),vol:w.ex.reduce((a,e)=>a+e[1]*e[2]*e[3],0),ex:w.ex.map(e=>({n:e[0],sets:[...Array(e[1])].map(()=>({r:e[2],kg:Math.max(0,e[3]-(i>14&&e[3]?2:0))}))}))});newPRs(S.sessions.at(-1).ex,d);
     }
-    if(i<20){const p=PLANS[i%3];for(const m of MEALS)for(const fi of p.meals[m]){if((i+fi)%5===0)continue;const f=FOODS[fi];S.food.push({id:uid(),date:d,meal:m,name:f[0],kcal:f[1],p:f[2],c:f[3],f:f[4]})}}
+    if(i<20){const p=PLANS[i%3];for(const m of MEALS)p.meals[m].forEach((n,j)=>{if((i+j)%5===0)return;S.food.push({id:uid(),date:d,meal:m,...PF(n)})})}
     if(i%3===0)S.weights.push({date:d,kg:+(79.6-(27-i)*0.09+Math.sin(i)*0.3).toFixed(1)});
   }
-  const today=dkey();[[0,'Breakfast'],[4,'Breakfast'],[1,'Breakfast'],[10,'Lunch'],[15,'Lunch'],[20,'Lunch']].forEach(([fi,m])=>{const f=FOODS[fi];S.food.push({id:uid(),date:today,meal:m,name:f[0],kcal:f[1],p:f[2],c:f[3],f:f[4]})});
+  const today=dkey();[...PLANS[0].meals.Breakfast.map(n=>[n,'Breakfast']),...PLANS[1].meals.Lunch.map(n=>[n,'Lunch'])].forEach(([n,m])=>S.food.push({id:uid(),date:today,meal:m,...PF(n)}));
   S.best=streakInfo().cur;save();
 }
 
 /* ---------- derived ---------- */
 const dayFood=k=>S.food.filter(f=>f.date===k);
 const sum=(a,p)=>a.reduce((s,x)=>s+(+x[p]||0),0);
-const active=k=>S.sessions.some(s=>s.date===k)||S.food.some(f=>f.date===k)||(S.water?.[k]>0)||(S.habitLog?.[k]?.length>0);
-function streakInfo(){
-  let d=new Date(),cur=0;const frozen=new Set(),usedWk=new Set();if(!active(dkey(d)))d=addDays(d,-1);
-  for(;;){const k=dkey(d);if(active(k)){cur++;d=addDays(d,-1);continue}
-    const wk=dkey(weekStart(d)),prev=addDays(d,-1);
-    if(cur>0&&!usedWk.has(wk)&&active(dkey(prev))){usedWk.add(wk);frozen.add(k);d=prev;continue}
-    break}
-  const thisWk=dkey(weekStart());
-  return {cur,todayDone:active(dkey()),frozen,freezeUsed:[...frozen].some(k=>dkey(weekStart(parseKey(k)))===thisWk)};
-}
+// Food only keeps a streak alive if it was logged on that day (entries without `at` predate this check and count).
+const active=k=>S.sessions.some(s=>s.date===k)||S.food.some(f=>f.date===k&&(!f.at||f.at===k))||(S.water?.[k]>0)||(S.habitLog?.[k]?.length>0);
+// Days on or after the plan start with no workout planned are rest days. They never break a streak.
+const restDay=k=>!!(S.plan&&S.plan.start&&k>=S.plan.start&&!S.plan.days[(parseKey(k).getDay()+6)%7]);
+function streakInfo(){return PL.streak({active,rest:restDay,today:new Date()})}
+// When tracking began: the plan start, else first use. Recaps only cover full weeks from here.
+function trackStart(){return S.plan?.start||S.started||dkey()}
 function weekStart(d=new Date()){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());const off=(x.getDay()+6)%7;return addDays(x,-off)}
 const allWorkouts=()=>[...S.custom,...LIB];
+// Finds a workout by id, including generated short versions (id 'short-<base>').
+function getW(id){if(!id)return null;if(id.startsWith('short-')){const b=allWorkouts().find(w=>w.id===id.slice(6));return b?PL.shortVersion(b):null}return allWorkouts().find(w=>w.id===id)||null}
 

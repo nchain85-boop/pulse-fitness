@@ -1,6 +1,6 @@
 /* ---------- goals check & celebrate ---------- */
 let celebrated={},flameTaps=0,flameT=0,flameTO=0;
-function checkGoal(){const k=dkey(),f=dayFood(k),p=sum(f,'p');if(p>=S.settings.protein&&!celebrated['p'+k]){celebrated['p'+k]=1;confetti();toast('Protein goal hit today!')}}
+function checkGoal(){const k=dkey(),f=dayFood(k),p=sum(f,'p');if(S.settings.protein!=null&&p>=S.settings.protein&&!celebrated['p'+k]){celebrated['p'+k]=1;confetti();toast('Protein goal hit today!')}}
 /* ---------- effects engine ---------- */
 const FX={P:[],on:false};
 function RM(){return matchMedia('(prefers-reduced-motion:reduce)').matches}
@@ -27,7 +27,7 @@ function nextOverlay(){const it=OQ.shift();if(!it){oBusy=false;return}oBusy=true
 const MILES=[3,7,14,30,50,100,200,365];
 function streakFlare(n){overlay(`<div class="bigflame">${icon.flame}</div><div class="flip"><span>${n-1}</span><span>${n}</span></div><h2>${n}-day streak!</h2><p>${n>=30?'Legendary consistency.':n>=7?'A whole week and more. You are on fire.':'The habit is forming.'}</p>`,'flare');setTimeout(()=>{fireworks(3)},300);vib([40,40,40,40,120]);beep(660,.1);setTimeout(()=>beep(880,.12),130);setTimeout(()=>beep(1175,.2),260)}
 function badgeFlip(b){overlay(`<div class="coin" style="--c:${b[4]}"><div class="face back">${icon.lock}</div><div class="face front">${icon.bolt}</div></div><h2>Badge unlocked</h2><b>${esc(b[1])}</b><p>${esc(b[2])}</p>`,'badgeov');setTimeout(()=>confetti(),500);vib([20,30,60]);beep(988,.1);setTimeout(()=>beep(1318,.18),120)}
-const MOTTO=[r=>`That's ${r.wk} this week. You're on a roll.`,r=>`${volD(r.vol).toLocaleString()} ${wU()} moved today. Future you says thanks.`,r=>`Streak at ${r.st} days. Keep the fire going.`,r=>`Done in ${r.t}. Short, sharp and counted.`,r=>`Workout number ${r.n}. Every one adds up.`,r=>`You showed up. That's the hardest part.`,r=>`${r.sets} sets in the bank. Rest well, eat well.`];
+// Finish-screen lines are chosen from what happened in PL.finishLine (plan.js), not at random.
 
 /* ---------- toast ---------- */
 let tT;function toast(msg,undo){$('#toastT').textContent=msg;const u=$('#toastU');u.hidden=!undo;u.onclick=()=>{undo();$('#toast').classList.remove('on')};$('#toast').classList.add('on');clearTimeout(tT);tT=setTimeout(()=>$('#toast').classList.remove('on'),undo?4500:2200)}
@@ -43,5 +43,6 @@ function bindSwipe(root){root.querySelectorAll('.item[data-id] .in').forEach(el=
 })}
 
 /* ---------- confirm dialog ---------- */
-function ask(msg,yes,label='Erase'){openSheet(`<h2>Are you sure?</h2><p>${esc(msg)}</p><div class="g2"><button class="btn ghost" data-act="close">Cancel</button><button class="btn" id="askYes" style="background:#d93b3b">${esc(label)}</button></div>`);$('#askYes').onclick=()=>{closeSheet();yes()}}
+// Confirm sheet. o.safe uses a normal button for actions that don't delete anything.
+function ask(msg,yes,label='Erase',o={}){openSheet(`<h2>${esc(o.title||'Are you sure?')}</h2><p>${esc(msg)}</p><div class="g2"><button class="btn ghost" data-act="close">${esc(o.no||'Cancel')}</button><button class="btn" id="askYes" ${o.safe?'':'style="background:var(--danger)"'}>${esc(label)}</button></div>`);$('#askYes').onclick=()=>{closeSheet();yes()}}
 
