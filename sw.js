@@ -1,7 +1,7 @@
 // Pulse service worker: caches the app shell so it opens offline.
-const CACHE = 'pulse-v5';
+const CACHE = 'pulse-v6';
 // Keep the ?v= numbers in step with the tags in index.html, and bump CACHE when they change.
-const V = '?v=12';
+const V = '?v=13';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './css/app.css' + V, ...['foods', 'core', 'plan', 'ux', 'views', 'progress', 'tools', 'features', 'fx', 'app'].map(n => './js/' + n + '.js' + V)];
 
@@ -10,7 +10,7 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && /^pulse-v\d+$/.test(k)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 // Network first for the page (so updates arrive), cache first for everything else.
