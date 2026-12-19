@@ -515,3 +515,45 @@ header.top[data-tod=night]::after{display:none}
 .pmeal .row2{flex-wrap:nowrap}
 .dot.missed{opacity:.55}
 .btn.sm{min-width:44px}
+/* ---------- v12 design critique fixes ----------
+   Colour roles: coral (--hot/--soft) is only for things you tap; content sits on the card or a neutral well;
+   teal (--sea) only means protein / body data. */
+:root{--well:light-dark(#f5efe9,#25201d)}
+.item{border-radius:0;margin:0;border-bottom:1px solid var(--line)}
+.item:last-of-type{border-bottom:0}
+.item .in{background:var(--card);padding:11px 2px}
+.fopt,.tog,.prs,.figbox,.mini,.star{background:var(--well)}
+.setrow>span:first-child{background:var(--well)}
+.habits{grid-template-columns:minmax(0,1fr)!important}
+.habit{background:var(--well);min-height:52px;padding:10px 12px!important;gap:12px!important;font-size:15px}
+.habit .hc{width:26px!important;height:26px!important;border-radius:8px;background:transparent;border:2px solid var(--mute)}
+.habit.on .hc{border-color:var(--leaf)}
+.recap-card{background:linear-gradient(var(--hot),var(--hot)) left/5px 100% no-repeat,var(--card);color:var(--ink)}
+.recap-card .rlink{color:var(--hott)}
+.banner{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:4px 6px 4px 16px;font-size:14px;box-shadow:0 4px 16px light-dark(rgba(90,40,20,.08),rgba(0,0,0,.3))}
+.banner button{color:var(--hott);text-decoration:none;white-space:nowrap;padding:0 12px;border-radius:99px;background:var(--soft)}
+.tick{background:transparent;border:2px solid color-mix(in srgb,var(--hot) 60%,var(--line));color:var(--hott)}
+.tick.on{border-color:var(--leaf)}
+.rest{background:var(--ink);color:var(--bg);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.rest button{color:inherit;background:color-mix(in srgb,currentColor 16%,transparent)}
+.rest.pulse{color:#fff}
+.sess{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+.opt b{color:var(--ink)}
+.btn.dis,[aria-disabled=true].btn{opacity:1;background:var(--line);color:var(--mute)}
+.toast{width:max-content;max-width:calc(100% - 32px)}
+/* train library: compact rows, one action each */
+.lrows{display:grid}
+.lrow{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:start;padding:10px 2px;border-bottom:1px solid var(--line)}
+.lrows .lrow:last-child{border-bottom:0}
+.lrow .ic{width:48px;height:48px;border-radius:14px}
+.lrow h3{font-size:16px;line-height:1.2}
+.lrow .muted{font-size:13px}
+.lrow .chev{color:var(--mute);font-size:22px;padding:0 4px}
+.wkd{padding-right:48px;flex-wrap:nowrap}
+.wkd .ic{width:72px;height:72px;border-radius:20px;flex:none}
+.wkd-ex{list-style:none;margin:12px 0 16px;padding:0}
+.wkd-ex li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.wkd-ex li span:last-child{color:var(--mute);white-space:nowrap}
+.mmenu{display:grid;gap:8px;margin-top:8px}
+.mmenu .btn{justify-content:flex-start;text-align:start}
+.mdots{min-width:44px;padding:0 10px;font-size:20px;line-height:1;letter-spacing:1px}

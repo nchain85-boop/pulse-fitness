@@ -77,7 +77,9 @@ function checkBadges(quiet){
   delete S._st;if(got.length){save();if(!quiet&&!first){setTimeout(()=>{got.forEach(b=>badgeFlip(b))},400)}}
   return got;
 }
-const medal=(b,on)=>`<div class="badge ${on?'on':''}" style="--c:${b[4]}" role="img" aria-label="${b[1]}: ${b[2]}. ${on?'Earned':'Not earned yet'}"><div class="md" aria-hidden="true">${on?icon.bolt:icon.lock}</div><b>${b[1]}</b><span>${b[2]}</span></div>`;
+// Each badge family has its own icon, so badges differ by shape as well as colour.
+function badgeIcon(id){const m={f1:'eat',pro:'muscle',wt1:'scale',wt:'scale',h1:'check',habit:'check',h2o:'drop',pr1:'trophy',pr10:'trophy',wk1:'cal',wk:'cal',short1:'bolt'};return icon[m[id]||(/^s\d/.test(id)?'flame':'train')]}
+const medal=(b,on)=>`<div class="badge ${on?'on':''}" style="--c:${b[4]}" role="img" aria-label="${b[1]}: ${b[2]}. ${on?'Earned':'Not earned yet'}"><div class="md" aria-hidden="true">${badgeIcon(b[0])}</div><b>${b[1]}</b><span>${b[2]}</span></div>`;
 
 /* ---------- weekly recap ---------- */
 function recap(ws){

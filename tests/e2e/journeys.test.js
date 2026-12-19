@@ -143,7 +143,7 @@ test('G: adaptive week suggests one change and can be accepted then undone',()=>
 
 test('H: settings sheet changes units and theme, and closes with Escape and focus returns',()=>withPage({now:NOW},async({page,errors,failed})=>{
   await load(page,base,demoState());
-  await page.click('#tabs [data-tab=you]');await page.click('#v-you .you-head [data-act=settings]');
+  await page.click('#tabs [data-tab=you]');await page.click('#v-you [data-act=settings]');
   await page.click('[data-units=lb]');await page.click('[data-thm=dark]');await page.click('[data-accent=ocean]');
   assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'dark');
   assert.equal(await page.evaluate(()=>document.querySelector('.app').inert),true);
