@@ -34,6 +34,8 @@ const icon={
  barcode:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>',
  trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4"/></svg>',
  snow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10M9 4l3 2 3-2M9 20l3-2 3 2"/></svg>',
+ drop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg>',
+ cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
  gear:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
  scale:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M9 9a4 4 0 0 1 6 0l-3 3"/></svg>'
@@ -42,22 +44,22 @@ const icon={
 /* ---------- catalogue ---------- */
 const EQ_LABEL={gym:'Gym',db:'Dumbbells',none:'No equipment'};
 const LIB=[
- {id:'full',eq:'db',name:'Full body strength',tag:'Strength',min:45,col:'#ff5a36',ex:[['Goblet squat',3,10,16],['Push-up',3,12,0],['Dumbbell row',3,10,14],['Romanian deadlift',3,10,20],['Plank (sec)',3,40,0]]},
- {id:'upper',eq:'gym',name:'Upper body push & pull',tag:'Strength',min:40,col:'#e0457b',ex:[['Bench press',4,8,40],['Pull-up',3,6,0],['Overhead press',3,10,20],['Seated cable row',3,12,35],['Bicep curl',3,12,10]]},
- {id:'legs',eq:'gym',name:'Leg day',tag:'Strength',min:50,col:'#8a4fff',ex:[['Back squat',4,6,60],['Walking lunge',3,12,12],['Leg press',3,12,90],['Calf raise',3,15,30],['Hamstring curl',3,12,25]]},
- {id:'hiit',eq:'none',name:'20-minute HIIT',tag:'Cardio',min:20,col:'#ff8a3d',ex:[['Burpees (sec)',4,40,0],['Mountain climbers (sec)',4,40,0],['Jump squats (sec)',4,40,0],['High knees (sec)',4,40,0]]},
- {id:'core',eq:'none',name:'Core blast',tag:'Core',min:15,col:'#0f8f8a',ex:[['Dead bug',3,12,0],['Side plank (sec)',3,30,0],['Bicycle crunch',3,20,0],['Hollow hold (sec)',3,30,0]]},
- {id:'db',eq:'db',name:'Dumbbell total body',tag:'Strength',min:40,col:'#c2255c',ex:[['Dumbbell squat',3,12,12],['Dumbbell floor press',3,10,14],['One-arm row',3,10,14],['Reverse lunge',3,10,10],['Shoulder press',3,10,10]]},
- {id:'bw',eq:'none',name:'Bodyweight full body',tag:'Strength',min:30,col:'#d9480f',ex:[['Squat',3,15,0],['Push-up',3,10,0],['Glute bridge',3,15,0],['Table row',3,8,0],['Plank (sec)',3,40,0]]},
- {id:'dbupper',eq:'db',name:'Dumbbell upper body',tag:'Strength',min:40,col:'#b5179e',ex:[['Dumbbell floor press',4,10,14],['One-arm row',4,10,14],['Shoulder press',3,10,10],['Bicep curl',3,12,8],['Tricep dip',3,10,0]]},
- {id:'dblower',eq:'db',name:'Dumbbell lower body',tag:'Strength',min:40,col:'#7048e8',ex:[['Goblet squat',4,10,16],['Romanian deadlift',4,10,16],['Reverse lunge',3,10,10],['Glute bridge',3,15,0],['Calf raise',3,15,0]]},
- {id:'bwupper',eq:'none',name:'Bodyweight upper body',tag:'Strength',min:30,col:'#e8590c',ex:[['Push-up',4,10,0],['Table row',4,8,0],['Tricep dip',3,10,0],['Plank (sec)',3,40,0],['Side plank (sec)',2,30,0]]},
- {id:'express',eq:'none',name:'10-minute express',tag:'Quick',min:10,col:'#e8590c',ex:[['Jump squats (sec)',3,30,0],['Push-up',3,10,0],['Mountain climbers (sec)',3,30,0],['Plank (sec)',2,40,0]]},
- {id:'tabata',eq:'none',name:'Tabata burner',tag:'Cardio',min:12,col:'#f03e3e',ex:[['Burpees (sec)',8,20,0],['High knees (sec)',8,20,0]]},
- {id:'run',eq:'none',name:'Run intervals',tag:'Cardio',min:25,col:'#1c7ed6',ex:[['Easy jog (sec)',1,300,0],['Fast run (sec)',6,60,0],['Walk recovery (sec)',6,90,0]]},
- {id:'glutes',eq:'none',name:'Glutes & legs at home',tag:'Strength',min:30,col:'#ae3ec9',ex:[['Squat',4,15,0],['Glute bridge',4,15,0],['Reverse lunge',3,12,0],['Calf raise',3,20,0],['Side plank (sec)',2,30,0]]},
+ {id:'full',eq:'db',name:'Full body strength',tag:'Strength',min:45,col:'#d6336c',ex:[['Goblet squat',3,10,16],['Push-up',3,12,0],['Dumbbell row',3,10,14],['Romanian deadlift',3,10,20],['Plank (sec)',3,40,0]]},
+ {id:'upper',eq:'gym',name:'Upper body push & pull',tag:'Strength',min:40,col:'#d6336c',ex:[['Bench press',4,8,40],['Pull-up',3,6,0],['Overhead press',3,10,20],['Seated cable row',3,12,35],['Bicep curl',3,12,10]]},
+ {id:'legs',eq:'gym',name:'Leg day',tag:'Strength',min:50,col:'#d6336c',ex:[['Back squat',4,6,60],['Walking lunge',3,12,12],['Leg press',3,12,90],['Calf raise',3,15,30],['Hamstring curl',3,12,25]]},
+ {id:'hiit',eq:'none',name:'20-minute HIIT',tag:'Cardio',min:20,col:'#f76707',ex:[['Burpees (sec)',4,40,0],['Mountain climbers (sec)',4,40,0],['Jump squats (sec)',4,40,0],['High knees (sec)',4,40,0]]},
+ {id:'core',eq:'none',name:'Core blast',tag:'Core',min:15,col:'#7048e8',ex:[['Dead bug',3,12,0],['Side plank (sec)',3,30,0],['Bicycle crunch',3,20,0],['Hollow hold (sec)',3,30,0]]},
+ {id:'db',eq:'db',name:'Dumbbell total body',tag:'Strength',min:40,col:'#d6336c',ex:[['Dumbbell squat',3,12,12],['Dumbbell floor press',3,10,14],['One-arm row',3,10,14],['Reverse lunge',3,10,10],['Shoulder press',3,10,10]]},
+ {id:'bw',eq:'none',name:'Bodyweight full body',tag:'Strength',min:30,col:'#d6336c',ex:[['Squat',3,15,0],['Push-up',3,10,0],['Glute bridge',3,15,0],['Table row',3,8,0],['Plank (sec)',3,40,0]]},
+ {id:'dbupper',eq:'db',name:'Dumbbell upper body',tag:'Strength',min:40,col:'#d6336c',ex:[['Dumbbell floor press',4,10,14],['One-arm row',4,10,14],['Shoulder press',3,10,10],['Bicep curl',3,12,8],['Tricep dip',3,10,0]]},
+ {id:'dblower',eq:'db',name:'Dumbbell lower body',tag:'Strength',min:40,col:'#d6336c',ex:[['Goblet squat',4,10,16],['Romanian deadlift',4,10,16],['Reverse lunge',3,10,10],['Glute bridge',3,15,0],['Calf raise',3,15,0]]},
+ {id:'bwupper',eq:'none',name:'Bodyweight upper body',tag:'Strength',min:30,col:'#d6336c',ex:[['Push-up',4,10,0],['Table row',4,8,0],['Tricep dip',3,10,0],['Plank (sec)',3,40,0],['Side plank (sec)',2,30,0]]},
+ {id:'express',eq:'none',name:'10-minute express',tag:'Quick',min:10,col:'#f76707',ex:[['Jump squats (sec)',3,30,0],['Push-up',3,10,0],['Mountain climbers (sec)',3,30,0],['Plank (sec)',2,40,0]]},
+ {id:'tabata',eq:'none',name:'Tabata burner',tag:'Cardio',min:12,col:'#f76707',ex:[['Burpees (sec)',8,20,0],['High knees (sec)',8,20,0]]},
+ {id:'run',eq:'none',name:'Run intervals',tag:'Cardio',min:25,col:'#f76707',ex:[['Easy jog (sec)',1,300,0],['Fast run (sec)',6,60,0],['Walk recovery (sec)',6,90,0]]},
+ {id:'glutes',eq:'none',name:'Glutes & legs at home',tag:'Strength',min:30,col:'#d6336c',ex:[['Squat',4,15,0],['Glute bridge',4,15,0],['Reverse lunge',3,12,0],['Calf raise',3,20,0],['Side plank (sec)',2,30,0]]},
  {id:'arms',eq:'gym',name:'Arms & shoulders',tag:'Strength',min:35,col:'#d6336c',ex:[['Overhead press',3,10,20],['Lateral raise',3,12,6],['Bicep curl',3,12,10],['Tricep dip',3,10,0],['Face pull',3,15,15]]},
- {id:'yoga',eq:'none',name:'Yoga for recovery',tag:'Recovery',min:20,col:'#37b24d',ex:[['Downward dog (sec)',3,40,0],["Child's pose (sec)",2,60,0],['Cat-cow',2,10,0],['Hip 90/90',2,8,0],['Thoracic rotation',2,10,0]]},
+ {id:'yoga',eq:'none',name:'Yoga for recovery',tag:'Recovery',min:20,col:'#2f8a4c',ex:[['Downward dog (sec)',3,40,0],["Child's pose (sec)",2,60,0],['Cat-cow',2,10,0],['Hip 90/90',2,8,0],['Thoracic rotation',2,10,0]]},
  {id:'mob',eq:'none',name:'Mobility flow',tag:'Recovery',min:15,col:'#2f8a4c',ex:[['Cat-cow',2,10,0],["World's greatest stretch",2,6,0],['Hip 90/90',2,8,0],['Thoracic rotation',2,10,0]]}
 ];
 const FOODS=[

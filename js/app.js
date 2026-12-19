@@ -26,10 +26,13 @@ if(!S||!S.settings){S=fresh();seedDemo()}else{const before=JSON.stringify(S);S=m
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-eqf],[data-planmeal],[data-edfood],[data-exprog],[data-planedit],[data-qa],[data-fcat],[data-offretry],[data-bpart],[data-bpick],[data-bmv],[data-brm],[data-escale],[data-emeal],[data-filefor],[data-editwk],[data-delwk],[data-delhabit],[data-units],[data-hist],[data-showcard],[data-move],[data-offi],[data-servg],[data-tog],[data-thm],[data-accent],[data-water],[data-habit],[data-pickhabit],[data-portion],[data-ftab],[data-fi],[data-star],[data-smeal],[data-delmeal],[data-copy],[data-savemeal],[data-guide],[data-swap],[data-tset],[data-tmode],[data-share],[data-feel],[data-act],[data-start],[data-filter],[data-day],[data-add],[data-del],[data-plan],[data-range],[data-meal],[data-food],[data-tick],#clearDemo');
+  const t=e.target.closest('[data-eqf],[data-planmeal],[data-edfood],[data-exprog],[data-planedit],[data-qa],[data-fcat],[data-offretry],[data-bpart],[data-bpick],[data-bmv],[data-brm],[data-escale],[data-emeal],[data-filefor],[data-editwk],[data-delwk],[data-delhabit],[data-units],[data-hist],[data-showcard],[data-move],[data-offi],[data-servg],[data-tog],[data-thm],[data-accent],[data-water],[data-habit],[data-pickhabit],[data-portion],[data-ftab],[data-fi],[data-star],[data-smeal],[data-delmeal],[data-copy],[data-savemeal],[data-guide],[data-swap],[data-tset],[data-tmode],[data-share],[data-feel],[data-act],[data-start],[data-filter],[data-day],[data-add],[data-del],[data-plan],[data-range],[data-meal],[data-food],[data-tick],[data-wkopen],[data-mealmenu],#clearDemo');
   if(!t)return;const d=t.dataset;
   if(t.id==='clearDemo'){ask('This removes the sample data. Then a few quick questions build your own plan.',()=>{S=freshKeep(S,true);save();applyTheme();render();openOb()},'Remove sample data',{safe:true,title:'Set up your own plan?'});return}
   if(d.eqf){$('#v-train').dataset.eq=d.eqf;rTrain();$(`#v-train [data-eqf="${d.eqf}"]`)?.focus();return}
+  if(d.wkopen){vib(6);workoutSheet(d.wkopen);return}
+  if(d.mealmenu){mealMenu(d.mealmenu);return}
+  if(t.closest('#sheet')&&(d.planmeal||d.copy!==undefined||d.start))closeSheet();
   if(d.planmeal){const p=S.plan?.diet||'bal',day=tab==='eat'?eatDay:dkey();applyPlan(p,day,d.planmeal);return}
   if(d.edfood){foodEditSheet(d.edfood);return}
   if(d.exprog){exProgSheet(d.exprog);return}
