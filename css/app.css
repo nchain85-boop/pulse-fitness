@@ -557,3 +557,8 @@ header.top[data-tod=night]::after{display:none}
 .mmenu{display:grid;gap:8px;margin-top:8px}
 .mmenu .btn{justify-content:flex-start;text-align:start}
 .mdots{min-width:44px;padding:0 10px;font-size:20px;line-height:1;letter-spacing:1px}
+/* Pulse family: link to Pulse Rest from You */
+.family{display:flex;gap:14px;align-items:flex-start}
+.family .fam-ic{width:48px;height:48px;border-radius:14px;flex:none;display:grid;place-items:center;color:#fff4d6;background:linear-gradient(160deg,#2e2a8c,#7c4dd6)}
+.family .fam-ic svg{width:26px;height:26px}
+.family a.btn{display:inline-flex;align-items:center;text-decoration:none}

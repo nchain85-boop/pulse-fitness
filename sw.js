@@ -1,7 +1,7 @@
 // Pulse service worker: caches the app shell so it opens offline.
-const CACHE = 'pulse-v6';
+const CACHE = 'pulse-v7';
 // Keep the ?v= numbers in step with the tags in index.html, and bump CACHE when they change.
-const V = '?v=13';
+const V = '?v=14';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './css/app.css' + V, ...['foods', 'core', 'plan', 'ux', 'views', 'progress', 'tools', 'features', 'fx', 'app'].map(n => './js/' + n + '.js' + V)];
 
