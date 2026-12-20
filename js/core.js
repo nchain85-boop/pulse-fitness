@@ -90,7 +90,10 @@ const fresh=()=>({v:2,started:dkey(),settings:{name:'',kcal:2100,protein:140,wee
 function freshKeep(o,keepSetup){const n=fresh(),g=o?.settings||{};['name','unit','theme','accent','sound','haptics'].forEach(k=>{if(g[k]!==undefined)n.settings[k]=g[k]});if(keepSetup){['obSkipped','planPromptOff'].forEach(k=>{if(o[k])n[k]=o[k]})}return n}
 let S;
 function syncToggles(){window.S_ON={haptics:S.settings.haptics!==false}}
-function save(){syncToggles();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+// All Pulse apps share one web address, so they share the phone's storage allowance. If saving fails, say so once
+// rather than losing changes without a word.
+let saveWarned=false;
+function save(){syncToggles();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveWarned&&typeof toast==='function'){saveWarned=true;toast("Your phone couldn't save that. Free up some space, then save a backup.")}}}
 function seedDemo(){
   S.demo=true;const t=new Date();S.started=dkey(addDays(t,-28));
   for(let i=27;i>=1;i--){

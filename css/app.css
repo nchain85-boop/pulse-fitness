@@ -1,3 +1,11 @@
+/* Fonts are stored with the app (like Pulse Rest and Pulse Money), so nothing is fetched from Google and they work offline. Licences in fonts/. */
+@font-face{font-family:Outfit;font-weight:500;font-display:swap;src:url(../fonts/outfit-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Outfit;font-weight:600;font-display:swap;src:url(../fonts/outfit-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Outfit;font-weight:700;font-display:swap;src:url(../fonts/outfit-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Outfit;font-weight:800;font-display:swap;src:url(../fonts/outfit-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(../fonts/inter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(../fonts/inter-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(../fonts/inter-latin-600-normal.woff2) format('woff2')}
 :root{color-scheme:light dark;
 --bg:light-dark(#fbf6f1,#0f0d0c);--card:light-dark(#ffffff,#1b1715);--ink:light-dark(#1d1613,#f6eee8);--mute:light-dark(#6b5d55,#b0a39a);
 --line:light-dark(#efe4dc,#2c2522);--hot:#ff5a36;--hot2:#ff8a3d;--sea:light-dark(#0f5e63,#46c2c4);--leaf:light-dark(#2f8a4c,#6fd38f);--sun:#ffc23d;--aqua:#4dabf7;
@@ -559,6 +567,7 @@ header.top[data-tod=night]::after{display:none}
 .mdots{min-width:44px;padding:0 10px;font-size:20px;line-height:1;letter-spacing:1px}
 /* Pulse family: link to Pulse Rest from You */
 .family{display:flex;gap:14px;align-items:flex-start}
+.family+.family{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 .family .fam-ic{width:48px;height:48px;border-radius:14px;flex:none;display:grid;place-items:center;color:#fff4d6;background:linear-gradient(160deg,#2e2a8c,#7c4dd6)}
 .family .fam-ic svg{width:26px;height:26px}
 .family a.btn{display:inline-flex;align-items:center;text-decoration:none}

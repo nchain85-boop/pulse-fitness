@@ -1,8 +1,9 @@
 // Pulse service worker: caches the app shell so it opens offline.
-const CACHE = 'pulse-v7';
+const CACHE = 'pulse-v8';
 // Keep the ?v= numbers in step with the tags in index.html, and bump CACHE when they change.
-const V = '?v=14';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
+const V = '?v=15';
+const FONTS = ['outfit-latin-500', 'outfit-latin-600', 'outfit-latin-700', 'outfit-latin-800', 'inter-latin-400', 'inter-latin-500', 'inter-latin-600'].map(n => './fonts/' + n + '-normal.woff2');
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', ...FONTS,
   './css/app.css' + V, ...['foods', 'core', 'plan', 'ux', 'views', 'progress', 'tools', 'features', 'fx', 'app'].map(n => './js/' + n + '.js' + V)];
 
 self.addEventListener('install', e => {
@@ -22,8 +23,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
-    // Google Fonts' stylesheet comes back opaque (no-cors), so allow that too or offline starts lose the fonts.
-    if ((r.ok && new URL(req.url).origin === location.origin) || ((r.ok || r.type === 'opaque') && req.url.includes('fonts.g'))) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+    if (r.ok && new URL(req.url).origin === location.origin) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
     return r;
   })));
 });

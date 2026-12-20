@@ -155,7 +155,7 @@ document.addEventListener('click',e=>{
     case 'scanLookup':lookupCode($('#scanCode').value);break;
     case 'addServ':{const g=+$('#servG').value||0;if(g<=0){toast('Enter an amount in grams');break}const k=g/100,o=servO;closeSheet();addFood({name:`${o.name} (${g} g)`,kcal:Math.round(o.kcal*k),p:Math.round(o.p*k),c:Math.round(o.c*k),f:Math.round(o.f*k)},true);break}
     case 'nagLater':S.backupNag=dkey(weekStart());save();render();break;
-    case 'export':{const txt=JSON.stringify(S);(navigator.clipboard?.writeText(txt)||Promise.reject()).then(()=>{S.lastBackup=dkey();save();toast('Backup copied. Paste it somewhere safe.')},()=>openSheet(`<h2>Your backup</h2><p class="muted">Select all and copy this text.</p><textarea readonly>${esc(txt)}</textarea><button class="btn wide" data-act="close" style="margin-top:10px">Done</button>`));break}
+    case 'export':{const txt=backupText();(navigator.clipboard?.writeText(txt)||Promise.reject()).then(()=>{S.lastBackup=dkey();save();toast('Backup copied. Paste it somewhere safe.')},()=>openSheet(`<h2>Your backup</h2><p class="muted">Select all and copy this text.</p><textarea readonly>${esc(txt)}</textarea><button class="btn wide" data-act="close" style="margin-top:10px">Done</button>`));break}
     case 'import':openSheet(`<h2>Restore backup</h2><textarea id="impT" placeholder="Paste your backup text here"></textarea><button class="btn wide" style="margin-top:10px" data-act="doImport">Restore</button>`);break;
     case 'doImport':{restoreText($('#impT').value);break}
     case 'reset':ask('This deletes every workout, meal and weigh-in stored on this phone. Your display settings stay.',()=>{S=freshKeep(S);save();applyTheme();toast('All data erased');render()});break;
