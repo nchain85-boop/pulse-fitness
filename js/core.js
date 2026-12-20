@@ -93,7 +93,13 @@ function syncToggles(){window.S_ON={haptics:S.settings.haptics!==false}}
 // All Pulse apps share one web address, so they share the phone's storage allowance. If saving fails, say so once
 // rather than losing changes without a word.
 let saveWarned=false;
-function save(){syncToggles();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveWarned&&typeof toast==='function'){saveWarned=true;toast("Your phone couldn't save that. Free up some space, then save a backup.")}}}
+function save(){syncToggles();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveWarned&&typeof toast==='function'){saveWarned=true;toast("Your phone couldn't save that. Free up some space, then save a backup.")}}famPublish()}
+// Share which days you trained (yes/no only) and this week's count with the other Pulse apps on this phone. Sample data is never shared.
+function famPublish(){if(typeof FAM==='undefined'||!S)return;try{if(S.demo){FAM.forget('pulse');return}
+  const k=dkey(),cut=FAM.addDays(k,-120),days={};let from=S.started||k;
+  S.sessions.forEach(s=>{if(!s.date)return;if(s.date<from)from=s.date;if(s.date>=cut)days[s.date]={trained:1}});
+  const ws=dkey(weekStart()),n=S.sessions.filter(s=>s.date>=ws&&s.date<=k).length,goal=S.settings.weekly||0;
+  FAM.publish('pulse',{line:days[k]?'Workout done today ✓':goal?`${n} of ${goal} workouts this week`:`${n} workout${n===1?'':'s'} this week`,from,days})}catch(e){}}
 function seedDemo(){
   S.demo=true;const t=new Date();S.started=dkey(addDays(t,-28));
   for(let i=27;i>=1;i--){

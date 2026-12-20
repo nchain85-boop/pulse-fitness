@@ -55,7 +55,7 @@ function backupName(){return `pulse-fitness-backup-${dkey()}.json`}
 const backupText=()=>JSON.stringify({app:'pulse',...S});
 function saveBackupFile(){const txt=backupText();try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=backupName();document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);S.lastBackup=dkey();save();toast('Backup saved to your Downloads');render()}catch(e){toast('Saving files is blocked here. Use Copy as text.')}
   if(window.claude?.hot)setTimeout(()=>toast('Saving files is blocked in this preview. Use Copy as text, or open the hosted app.'),2400)}
-function restoreText(txt){try{const o=JSON.parse(txt);const other={'pulse-rest':'Pulse Rest','pulse-money':'Pulse Money'}[o&&o.app];if(other){toast(`This backup is from ${other}. Restore it there instead.`);return}
+function restoreText(txt){try{const o=JSON.parse(txt);if(FAM.isFamily(o))return restoreFamily(o);const other={'pulse-rest':'Pulse Rest','pulse-money':'Pulse Money'}[o&&o.app];if(other){toast(`This backup is from ${other}. Restore it there instead.`);return}
   if(!o||!o.settings||!Array.isArray(o.sessions))throw 0;delete o.app;ask('Restore this backup? It replaces everything currently stored in Pulse on this phone.',()=>{const prev=JSON.stringify(S);S=migrate({...fresh(),...o});save();applyTheme();closeSheet();toast('Backup restored',()=>{S=JSON.parse(prev);save();applyTheme();render()});render()},'Restore')}catch(err){toast('That does not look like a Pulse backup')}}
 document.addEventListener('change',e=>{if(e.target.id==='restoreFile'){const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>restoreText(r.result);r.readAsText(f);e.target.value=''}});
 function backupDue(){const n=S.sessions.length+S.food.length;if(S.demo||n<10)return false;if(S.backupNag===dkey(weekStart()))return false;if(!S.lastBackup)return true;return (Date.now()-parseKey(S.lastBackup))/864e5>=7}
@@ -199,3 +199,15 @@ $('#restPlus').addEventListener('click',()=>{restEnd+=15000;$('#rest').classList
 $('#restSkip').addEventListener('click',stopRest);
 $('#sess').addEventListener('input',e=>{const k=e.target.dataset.si;if(!k||!live)return;const [i,j,p]=k.split('.');live.sets[i][j][p]=p==='kg'?(e.target.value===''?'':(fromW(e.target.value)||0)):e.target.value;saveLive()});
 
+
+/* ---------- Pulse family: one backup for every app, and calendar reminders ---------- */
+function backupFamily(){try{const n=FAM.backupAllFile();S.lastBackup=dkey();save();render();toast(`Backup of ${n} Pulse app${n===1?'':'s'} saved to your Downloads`)}catch(e){toast('Saving files is blocked here.')}}
+function restoreFamily(f){const names=FAM.summary(f);if(!names.length){toast('That backup is empty');return}
+  ask(`This family backup has ${names.join(', ')}. Restoring replaces what each of those apps has stored on this phone.`,()=>{FAM.restoreAll(f);location.reload()},'Restore all',{title:'Restore every app?'})}
+const BYDAY=['MO','TU','WE','TH','FR','SA','SU'],DAYSETS={1:['WE'],2:['TU','TH'],3:['MO','WE','FR'],4:['MO','TU','TH','FR'],5:['MO','TU','WE','TH','FR'],6:['MO','TU','WE','TH','FR','SA']};
+function pulseReminders(){const url=location.href.split('#')[0],w=S.settings.weekly||3;
+  const days=S.plan?.days?BYDAY.filter((_,i)=>S.plan.days[i]):w>=7?null:DAYSETS[w]||DAYSETS[3];
+  const dayNames=days&&days.length<7?days.map(d=>WD[BYDAY.indexOf(d)]).join(', '):'Every day';
+  const list=[];if(!days||days.length)list.push({label:'Workout time',when:`${dayNames} at 6pm`,title:'Pulse: workout time',details:"Today's workout is ready in Pulse.",time:'18:00',days:days&&days.length<7?days:undefined,url,file:'pulse-workout'});
+  list.push({label:'Log your meals',when:'Every evening at 7:30pm',title:'Pulse: log your meals',details:"Log what you've eaten today. A quick look keeps your streak going.",time:'19:30',url,file:'pulse-meals'});return list}
+function remindersCard(){if(S.demo)return '';const list=pulseReminders();FAM.bindReminders(list);return `<div class="card"><h2>Reminders</h2>${FAM.remindersHTML(list)}</div>`}

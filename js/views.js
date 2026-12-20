@@ -112,12 +112,14 @@ function rToday(){ensureWH();
   ${sn?`<div class="card note-card" role="note"><h2>We updated your plan</h2>${sn.map(x=>`<p class="muted" style="margin:0 0 8px">${esc(x)}</p>`).join('')}<div class="row2"><button class="btn alt sm" data-act="plan">Review my plan</button><button class="btn ghost sm" data-act="safeOk">Got it</button></div></div>`:''}
   <div class="card"><div class="hero">${rings(ringList,hasK?`<b data-count="${Math.abs(left)}">0</b><small>${left>=0?'kcal left':'kcal over'}</small>`:`<b data-count="${kc}">0</b><small>kcal eaten</small>`)}
     <div class="legend">${hasK?`<div class="lg"><i style="background:var(--hot)"></i><div><b>${kc.toLocaleString()} <span>/ ${G.kcal.toLocaleString()} kcal</span></b></div></div>`:`<div class="lg"><i style="background:var(--line)"></i><div><b>${kc.toLocaleString()} kcal <span>no target</span></b></div></div>`}${hasP?`<div class="lg"><i style="background:var(--sea)"></i><div><b>${pr}g <span>/ ${G.protein}g protein</span></b></div></div>`:''}<div class="lg"><i style="background:var(--aqua)"></i><div><b>${fmtWater(wt)} <span>/ ${fmtWater(G.water||2500)} water</span></b></div></div></div></div></div>
+  ${S.demo?'':FAM.homeScreenBanner('Pulse')}
   ${upNextCard()}
   ${adaptCard()}
   ${rc&&(rc.workouts+rc.logged>0||S.plan)?`<button class="card press recap-card" data-act="recap"><div class="muted" style="color:inherit;opacity:.75">Weekly recap · ${wkLabel(parseKey(lw))}</div><h2 style="margin:6px 0 4px">${recapHeadline(rc)}</h2><span class="rlink">See your week →</span></button>`:''}
   ${backupDue()?`<div class="card" style="border:2px dashed var(--hot)"><h2>Back up your progress</h2><p class="muted" style="margin:-4px 0 12px">${S.lastBackup?'It has been over a week since your last backup.':'You have not saved a backup yet.'} It takes one tap and keeps your history safe.</p><div class="g2"><button class="btn" data-act="saveFile">Save backup</button><button class="btn ghost" data-act="nagLater">Later</button></div></div>`:''}
   ${S.profile||S.planPromptOff||S.demo?'':`<div class="card" style="background:linear-gradient(160deg,var(--sea),#0b3f43);color:#fff"><h2>Get your personal plan</h2><p style="margin:0 0 12px;opacity:.9">Answer 6 quick questions and Pulse sets safe targets and builds your week.</p><div class="row2"><button class="btn" data-act="onboard" style="background:#fff;color:#0f5e63">Build my plan</button><button class="btn" data-act="planOff" style="background:rgba(255,255,255,.15)">Not now</button></div></div>`}
   ${order.filter(x=>!(S.todayHidden||['quick']).includes(x)).map(x=>B[x]).join('')}
+  ${S.demo?'':FAM.strip('pulse')+FAM.insightsCard('pulse')}
   <button class="link" data-act="customToday" style="margin:4px 0 10px">Customise Today</button>`;
   const nowR=[hasK?kc/G.kcal:0,hasP?pr/G.protein:0,wt/(G.water||2500)];if(prevRing){nowR.forEach((v,i)=>{if(prevRing[i]<1&&v>=1&&(i===2||(i===0?hasK:hasP)))setTimeout(()=>ringBurst(ringList.length===3?i:i===2?ringList.length-1:0,i),1200)})}prevRing=nowR;
   animate(el);
@@ -203,6 +205,7 @@ function rYou(){ensureWH();
   <div class="card"><h2>Weigh in</h2><div class="row2"><label class="vh" for="wIn">Weight in ${wU()}</label><input id="wIn" type="number" inputmode="decimal" step="0.1" placeholder="Weight in ${wU()}" style="flex:1"><button class="btn" data-act="logWeight">Log</button></div>
    ${S.weights.slice(-4).reverse().map(w=>`<div class="row2" style="justify-content:space-between;padding:8px 2px;border-bottom:1px solid var(--line)"><span>${fmtDayShort(w.date)}</span><b>${wFmt(w.kg)}</b></div>`).join('')}</div>
   <div class="card"><h2>Daily habits</h2><p class="muted" style="margin:0 0 12px">${S.habits.length?`${S.habits.length} chosen: ${esc(S.habits.map(id=>allHabits().find(h=>h[0]===id)?.[1]).filter(Boolean).join(', '))}.`:'None chosen yet.'}</p><button class="btn alt wide" data-act="habits">Choose habits</button></div>
+  ${remindersCard()}
   <button class="card press setrow" data-act="settings"><span>${icon.gear}</span><div><b>Settings</b><small class="muted">Units, sound, appearance, backups and install</small></div><span aria-hidden="true">›</span></button>
   <div class="card"><h2>The Pulse family</h2><p class="muted" style="margin:-4px 0 14px">Free apps for taking care of yourself, all private like Pulse.</p>${FAMILY.map(([n,u,d,ic,bg])=>`<div class="family"><div class="fam-ic" aria-hidden="true" style="background:${bg}">${ic}</div><div style="flex:1;min-width:0"><b>${n}</b><p class="muted" style="margin:2px 0 8px">${d}</p><a class="btn alt sm" href="${u}" target="_blank" rel="noopener">Open ${n}</a></div></div>`).join('')}</div>`;
   animate(el);
@@ -230,6 +233,7 @@ function settingsSheet(){const G=S.settings,a=ACCENTS[G.accent]||ACCENTS.coral;
   <h3 class="sh">Your data</h3><p class="muted" style="margin-top:0">Everything is stored only in this browser on this device. ${S.persisted?'This browser has agreed to keep it safe from automatic clean-up.':'Save a backup file now and then, so nothing is lost if the browser clears its storage.'} <b>${S.lastBackup?`Last backup: ${fmtDayShort(S.lastBackup)}.`:'No backup yet.'}</b></p>
    <div class="g2" style="margin-bottom:10px"><button class="btn" data-act="saveFile">Save backup file</button><label class="btn alt" style="display:grid;place-items:center;cursor:pointer" tabindex="0" role="button" data-filefor="restoreFile">Restore from file<input type="file" id="restoreFile" accept=".json,application/json" hidden></label></div>
    <div class="row2"><button class="btn ghost sm" data-act="export">Copy as text</button><button class="btn ghost sm" data-act="import">Paste text</button><button class="btn ghost sm" data-act="reset" style="color:var(--danger)">Erase all</button></div>
+   <button class="btn alt wide" data-act="backupFamily" style="margin-top:10px">Back up all your Pulse apps in one file</button>
   ${installCard()}
   <button class="btn ghost wide" data-act="close" style="margin-top:12px">Done</button>`)}
 /* ---------- charts ---------- */
