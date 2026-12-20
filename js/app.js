@@ -147,6 +147,7 @@ document.addEventListener('click',e=>{
     case 'logWeight':if(logWeight($('#wIn').value))$('#wIn').value='';break;
     case 'logWeightSheet':if(logWeight($('#wSheet').value))closeSheet();break;
     case 'saveFile':saveBackupFile();break;
+    case 'backupFamily':backupFamily();break;
     case 'install':doInstall();break;
     case 'customToday':customSheet();break;
     case 'planOff':S.planPromptOff=true;save();toast('You can build a plan any time from the You tab');render();break;
@@ -155,7 +156,7 @@ document.addEventListener('click',e=>{
     case 'scanLookup':lookupCode($('#scanCode').value);break;
     case 'addServ':{const g=+$('#servG').value||0;if(g<=0){toast('Enter an amount in grams');break}const k=g/100,o=servO;closeSheet();addFood({name:`${o.name} (${g} g)`,kcal:Math.round(o.kcal*k),p:Math.round(o.p*k),c:Math.round(o.c*k),f:Math.round(o.f*k)},true);break}
     case 'nagLater':S.backupNag=dkey(weekStart());save();render();break;
-    case 'export':{const txt=JSON.stringify(S);(navigator.clipboard?.writeText(txt)||Promise.reject()).then(()=>{S.lastBackup=dkey();save();toast('Backup copied. Paste it somewhere safe.')},()=>openSheet(`<h2>Your backup</h2><p class="muted">Select all and copy this text.</p><textarea readonly>${esc(txt)}</textarea><button class="btn wide" data-act="close" style="margin-top:10px">Done</button>`));break}
+    case 'export':{const txt=backupText();(navigator.clipboard?.writeText(txt)||Promise.reject()).then(()=>{S.lastBackup=dkey();save();toast('Backup copied. Paste it somewhere safe.')},()=>openSheet(`<h2>Your backup</h2><p class="muted">Select all and copy this text.</p><textarea readonly>${esc(txt)}</textarea><button class="btn wide" data-act="close" style="margin-top:10px">Done</button>`));break}
     case 'import':openSheet(`<h2>Restore backup</h2><textarea id="impT" placeholder="Paste your backup text here"></textarea><button class="btn wide" style="margin-top:10px" data-act="doImport">Restore</button>`);break;
     case 'doImport':{restoreText($('#impT').value);break}
     case 'reset':ask('This deletes every workout, meal and weigh-in stored on this phone. Your display settings stay.',()=>{S=freshKeep(S);save();applyTheme();toast('All data erased');render()});break;
@@ -255,6 +256,7 @@ function rOb(){
      <p class="muted" style="font-size:14px">Week one starts today. Days before today don't count against you, and your first weekly recap arrives on ${fmtDayLong(PL.firstRecapDate(dkey()))}.</p>
      <div class="card" style="margin-top:14px"><b style="font:700 18px Outfit">${esc(dp.t)} meal plan</b><p class="muted" style="margin:4px 0 0">${t.kcal?`Each day's meals are scaled to about ${t.kcal.toLocaleString()} kcal.`:'Balanced meals at normal portions, with no calorie target.'} Log a whole day or one meal in a tap from Today or Eat.</p></div>
      <p class="muted" style="font-size:13px">${t.kcal?'Energy needs use the Mifflin-St Jeor formula. Targets are a starting point, not medical advice, and never go below a safe minimum. Check in after two weeks.':'Pulse doesn\u2019t give calorie targets to under-18s.'}</p></div>
+     ${FAM.alsoTry('pulse')}
      <div class="foot"><button class="btn wide" data-obdone>Start my plan</button></div>`;
     animate(w);focusLayer($('#ob'));return;
   }
@@ -327,7 +329,7 @@ function planSheet(){const P=S.profile;if(!P){openOb();return}
 /* ---------- boot ---------- */
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({tab,eatDay,live,ob:$('#ob').classList.contains('on')?{step:Math.min(ob.step,OBN-1),a:ob.a}:null}));
-function start(d){
+function start(d){famPublish();
   applyTheme();syncToggles();askPersist();if(S._quiet){delete S._quiet;checkBadges(true);save()}
   d=d||{};if(d.eatDay)eatDay=d.eatDay;
   {const h=location.hash.slice(1)==='goals'?'you':location.hash.slice(1);go(TITLES[h]?h:(d.tab||'today'),false)}
