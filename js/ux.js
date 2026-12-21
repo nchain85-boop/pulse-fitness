@@ -60,5 +60,5 @@ function countUp(el,to){
   if(reduceMotion()){el.textContent=str;return}
   let n=0;el.removeAttribute('aria-label');
   el.innerHTML=`<span class="vh">${str}</span><span class="odw" aria-hidden="true">${[...str].map(ch=>/\d/.test(ch)?`<span class="od"><span class="odc" style="transition-delay:${(n++)*60}ms">${[0,1,2,3,4,5,6,7,8,9].map(d=>`<span>${d}</span>`).join('')}</span></span>`:`<span class="odp">${ch}</span>`).join('')}</span>`;
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{let i=0;[...str].forEach(ch=>{if(/\d/.test(ch)){const c=el.querySelectorAll('.odc')[i++];if(c){c.style.transform=`translateY(-${ch}em)`;const g=c.children[+ch];if(g)c.parentNode.style.width=g.getBoundingClientRect().width+'px'}}})}));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{let i=0;[...str].forEach(ch=>{if(/\d/.test(ch)){const c=el.querySelectorAll('.odc')[i++];if(c){c.style.transform=`translateY(-${ch}em)`;const g=c.children[+ch];if(g)c.parentNode.style.width=g.offsetWidth+'px'}}})}));
 }
