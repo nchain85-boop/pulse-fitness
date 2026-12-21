@@ -110,5 +110,6 @@ function foodEditSheet(id){const x=S.food.find(f=>f.id===id);if(!x)return;edId=i
    <div class="g2" style="margin-top:8px"><button class="btn alt" data-act="eSwap">Swap for another food</button><button class="btn ghost" data-act="eDel" style="color:var(--danger)">Delete</button></div>`,{guard:true})}
 function foodEditSave(){const x=S.food.find(f=>f.id===edId);if(!x)return;const n=$('#eName').value.trim(),k=+$('#eK').value;
   if(!n){$('#eErr').textContent='Add a name.';return}if(!(k>=0)||$('#eK').value===''){$('#eErr').textContent='Enter the calories (0 or more).';return}
+  const bad=foodCheck(k,+$('#eP').value||0,+$('#eC').value||0,+$('#eF').value||0);if(bad){$('#eErr').textContent=bad;return}
   const old={...x};Object.assign(x,{name:n.slice(0,70),kcal:Math.round(k),p:Math.round(+$('#eP').value||0),c:Math.round(+$('#eC').value||0),f:Math.round(+$('#eF').value||0),meal:$('#sheet [data-emeal].on')?.dataset.emeal||x.meal});
   save();closeSheet();toast('Food updated',()=>{Object.assign(x,old);save();render()});render()}

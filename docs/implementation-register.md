@@ -93,3 +93,23 @@ by hand in the browser, no dedicated automated test. **Deferred** = not built, w
 | Real-device check of keyboard behaviour (F30) and swipe-to-close | Needs a physical phone | Try on Android Chrome and iPhone Safari |
 | Screen-reader walkthrough with VoiceOver/TalkBack | Automated axe checks only | Manual pass on a phone |
 | Live Open Food Facts results | The test environment blocks the site; tests use a mocked response | Check on the hosted app |
+
+## December 2026 ecosystem audit (21 Dec)
+
+Source: the ecosystem audit register (findings XLS-F-01 to F-26, backlog B-01 to B-19, test matrix QA-001 to QA-130) plus a re-check of every item above. The full traceability matrix, QA report and deferred register for all four repos is `pulse-implementation-register.xlsx` in the project files; decisions still needed are in the project's decision record.
+
+What changed in this app:
+
+| ID | What was done | Evidence |
+|---|---|---|
+| XLS-F-01 | Cross-app insights use a Welch t-test (p < 0.01, 7+ days a side) and non-causal wording (shared `js/family.js` 1.1.0) | `tests/insights.test.js`: 21/1000 noise trials fire any insight, 3/1000 the sleep one; 183/200 real effects found |
+| XLS-F-03 | Promise is "Your logs stay on this phone"; Open Food Facts named beside search and in Settings | e2e `audit.test.js` |
+| XLS-F-02, F-08 | Privacy notice and Pulse family home linked from Settings and You | e2e `audit.test.js` |
+| XLS-F-04, F-19 | Strict CSP meta tag; toast/ask use one delegated listener (no inline handlers); CSP violations fail every browser test | e2e helpers, `audit.test.js` |
+| XLS-F-07 | Custom foods and food edits refuse over 5,000 kcal or 500 g per item | e2e `audit.test.js` |
+| XLS-F-09 | "Food and body worries" note on Eat and Progress with eating-disorder support by country | e2e `audit.test.js` (UK and Ireland) |
+| XLS-F-18 | Renamed Pulse Fitness (title, manifest, share card, family lists) | `tests/family.test.js` |
+| XLS-F-20 | Backups can be locked with a passphrase (AES-GCM, PBKDF2 310,000 rounds) and restored | e2e `audit.test.js` |
+| XLS-F-21, F-22, F-23 | Flame is a button; decorative icons hidden; effects canvas hidden; meal headings in order | e2e `a11y.test.js` strict best-practice test |
+| XLS-F-10 | CI workflow runs syntax check, unit and browser tests, and checks `js/family.js` matches the master copy | `.github/workflows/test.yml` |
+| PDF-F1 to F33, E1 to E12, ideas 1 to 5 | Re-verified: all automated tests above still pass; manual items checked in code | `npm run test:all` 21 Dec: 37 unit, 34 browser |

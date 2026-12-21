@@ -3,7 +3,7 @@ const OFF='https://world.openfoodfacts.org',OFFC={};let offT=0,offLast=0,offHits
 const OFF_FIELDS='code,product_name,brands,nutriments,serving_quantity,serving_size';
 function offItem(p){const n=p.nutriments||{},kcal=+n['energy-kcal_100g']||(+n.energy_100g?+n.energy_100g/4.184:0);return {code:p.code,name:[p.product_name,p.brands?.split(',')[0]].filter(Boolean).join(' · ').slice(0,70)||'Unnamed product',kcal:Math.round(kcal),p:+(+n.proteins_100g||0).toFixed(1),c:+(+n.carbohydrates_100g||0).toFixed(1),f:+(+n.fat_100g||0).toFixed(1),serv:+p.serving_quantity||0,servTxt:p.serving_size||''}}
 // Online search with honest states: searching, results, nothing found, offline, can't reach, server error. Each failure offers Retry.
-function offBox(inner){return `<div class="offh">From Open Food Facts (online)</div>${inner}`}
+function offBox(inner){return `<div class="offh">From Open Food Facts (online). What you type is sent to their database to search. <a href="${FAM.PRIVACY}#food-search" target="_blank" rel="noopener">Privacy</a></div>${inner}`}
 function offSearch(q,now){clearTimeout(offT);const box=$('#offBox');if(!box)return;if(!q||q.length<3){box.innerHTML='';return}
   if(OFFC[q]){offRender(q);return}
   if(navigator.onLine===false){box.innerHTML=offBox(`<div class="empty">You're offline, so online search is paused. The built-in foods above still work.<br><button class="btn alt sm" data-offretry="${esc(q)}" style="margin-top:8px">Try again</button></div>`);return}
@@ -49,13 +49,24 @@ async function lookupCode(code){code=String(code||'').replace(/\D/g,'');if(code.
   try{const r=await fetch(`${OFF}/api/v2/product/${code}.json?fields=${OFF_FIELDS}`);const j=await r.json();if(j.status!==1||!j.product)throw 'nf';const o=offItem(j.product);stopScanner();if(!o.kcal){toast('Found it, but it has no nutrition data. Add it as your own food.');return}servingSheet(o)}
   catch(e){if(m)m.textContent=e==='nf'?`No product found for ${code}. Try again or add it as your own food.`:'Lookup failed. Check your connection, or use the installed app.';if(scanStream)scanLoop=setTimeout(()=>openScannerLoopResume(),1500)}}
 function openScannerLoopResume(){if(!scanStream)return;const v=$('#scanV');const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']});const loop=async()=>{if(!scanStream)return;try{const r=await det.detect(v);if(r[0]){lookupCode(r[0].rawValue);return}}catch(e){}scanLoop=setTimeout(loop,280)};loop()}
+/* ---------- food sanity limits ----------
+   One logged item over 5,000 kcal or 500 g of a macro is almost always a typo (an extra zero), and it would distort
+   the day's totals and charts, so it is refused with a clear message. */
+const FOOD_MAX={kcal:5000,g:500};
+function foodCheck(k,p,c,f){if(!(k>=0))return 'Enter the calories (0 or more).';if(k>FOOD_MAX.kcal)return `That's more than ${FOOD_MAX.kcal.toLocaleString()} kcal for one item. Check the number, or log it as smaller parts.`;
+  if([p,c,f].some(x=>x<0))return 'Protein, carbs and fat can\u2019t be below 0.';if([p,c,f].some(x=>x>FOOD_MAX.g))return `That's more than ${FOOD_MAX.g} g for one item. Check the numbers.`;return ''}
+
 /* ---------- backups ---------- */
 function backupName(){return `pulse-fitness-backup-${dkey()}.json`}
 // Backups carry the app id, like the other Pulse apps, so a file is never restored into the wrong one.
 const backupText=()=>JSON.stringify({app:'pulse',...S});
+// Backup sheet: says what the file holds and offers an optional passphrase.
+function backupSheet(){openSheet(`<h2>Save a backup</h2><p class="muted">One file with your plan, workouts, food, weigh-ins, habits and settings from Pulse Fitness.</p><p class="muted fam-note">${FAM.BACKUP_NOTE}</p>${FAM.passFields()}<button class="btn wide" data-act="backupGo">Save the file</button>`,{label:'Save a backup'})}
+async function backupGo(){const p=FAM.readPass();if(p===null)return;if(!p){closeSheet();saveBackupFile();return}
+  try{FAM.download(await FAM.lock(backupText(),p,'pulse'),backupName().replace('.json','-locked.json'));S.lastBackup=dkey();save();closeSheet();toast('Locked backup saved to your Downloads');render()}catch(e){toast('Saving files is blocked here. Use Copy as text.')}}
 function saveBackupFile(){const txt=backupText();try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=backupName();document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);S.lastBackup=dkey();save();toast('Backup saved to your Downloads');render()}catch(e){toast('Saving files is blocked here. Use Copy as text.')}
   if(window.claude?.hot)setTimeout(()=>toast('Saving files is blocked in this preview. Use Copy as text, or open the hosted app.'),2400)}
-function restoreText(txt){try{const o=JSON.parse(txt);if(FAM.isFamily(o))return restoreFamily(o);const other={'pulse-rest':'Pulse Rest','pulse-money':'Pulse Money'}[o&&o.app];if(other){toast(`This backup is from ${other}. Restore it there instead.`);return}
+function restoreText(txt){try{const o=JSON.parse(txt);if(FAM.isLocked(o)){FAM.askPass(o,restoreText);return}if(FAM.isFamily(o))return restoreFamily(o);const other={'pulse-rest':'Pulse Rest','pulse-money':'Pulse Money'}[o&&o.app];if(other){toast(`This backup is from ${other}. Restore it there instead.`);return}
   if(!o||!o.settings||!Array.isArray(o.sessions))throw 0;delete o.app;ask('Restore this backup? It replaces everything currently stored in Pulse on this phone.',()=>{const prev=JSON.stringify(S);S=migrate({...fresh(),...o});save();applyTheme();closeSheet();toast('Backup restored',()=>{S=JSON.parse(prev);save();applyTheme();render()});render()},'Restore')}catch(err){toast('That does not look like a Pulse backup')}}
 document.addEventListener('change',e=>{if(e.target.id==='restoreFile'){const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>restoreText(r.result);r.readAsText(f);e.target.value=''}});
 function backupDue(){const n=S.sessions.length+S.food.length;if(S.demo||n<10)return false;if(S.backupNag===dkey(weekStart()))return false;if(!S.lastBackup)return true;return (Date.now()-parseKey(S.lastBackup))/864e5>=7}
@@ -201,7 +212,8 @@ $('#sess').addEventListener('input',e=>{const k=e.target.dataset.si;if(!k||!live
 
 
 /* ---------- Pulse family: one backup for every app, and calendar reminders ---------- */
-function backupFamily(){try{const n=FAM.backupAllFile();S.lastBackup=dkey();save();render();toast(`Backup of ${n} Pulse app${n===1?'':'s'} saved to your Downloads`)}catch(e){toast('Saving files is blocked here.')}}
+function backupFamily(){openSheet(`<h2>Back up every Pulse app</h2><p class="muted">One file with everything stored on this phone by ${FAM.ORDER.filter(a=>localStorage.getItem(FAM.APPS[a].store)).map(a=>FAM.APPS[a].name).join(', ')||'your Pulse apps'}.</p><p class="muted fam-note">${FAM.BACKUP_NOTE}</p>${FAM.passFields()}<button class="btn wide" data-act="backupFamilyGo">Save the file</button>`,{label:'Back up every Pulse app'})}
+async function backupFamilyGo(){const p=FAM.readPass();if(p===null)return;try{const n=await FAM.backupAllFile(p);S.lastBackup=dkey();save();closeSheet();render();toast(`${p?'Locked backup':'Backup'} of ${n} Pulse app${n===1?'':'s'} saved to your Downloads`)}catch(e){toast('Saving files is blocked here.')}}
 function restoreFamily(f){const names=FAM.summary(f);if(!names.length){toast('That backup is empty');return}
   ask(`This family backup has ${names.join(', ')}. Restoring replaces what each of those apps has stored on this phone.`,()=>{FAM.restoreAll(f);location.reload()},'Restore all',{title:'Restore every app?'})}
 const BYDAY=['MO','TU','WE','TH','FR','SA','SU'],DAYSETS={1:['WE'],2:['TU','TH'],3:['MO','WE','FR'],4:['MO','TU','TH','FR'],5:['MO','TU','WE','TH','FR'],6:['MO','TU','WE','TH','FR','SA']};

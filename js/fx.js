@@ -30,7 +30,11 @@ function badgeFlip(b){overlay(`<div class="coin" style="--c:${b[4]}"><div class=
 // Finish-screen lines are chosen from what happened in PL.finishLine (plan.js), not at random.
 
 /* ---------- toast ---------- */
-let tT;function toast(msg,undo){$('#toastT').textContent=msg;const u=$('#toastU');u.hidden=!undo;u.onclick=()=>{undo();$('#toast').classList.remove('on')};$('#toast').classList.add('on');clearTimeout(tT);tT=setTimeout(()=>$('#toast').classList.remove('on'),undo?4500:2200)}
+// Toast and confirm buttons use one delegated listener each (no inline or property handlers, so a strict CSP is possible).
+let tT,tUndo=null,askFn=null;
+document.addEventListener('click',e=>{if(e.target.closest('#toastU')&&tUndo){const f=tUndo;tUndo=null;$('#toast').classList.remove('on');f()}
+  else if(e.target.closest('#askYes')&&askFn){const f=askFn;askFn=null;closeSheet();f()}});
+function toast(msg,undo){$('#toastT').textContent=msg;const u=$('#toastU');u.hidden=!undo;tUndo=undo||null;$('#toast').classList.add('on');clearTimeout(tT);tT=setTimeout(()=>$('#toast').classList.remove('on'),undo?4500:2200)}
 
 /* ---------- swipe to delete ---------- */
 function delFood(id){const i=S.food.findIndex(x=>x.id===id);if(i<0)return;const [it]=S.food.splice(i,1);save();vib(15);toast(`Removed ${it.name}`,()=>{S.food.splice(i,0,it);save();render()});render()}
@@ -44,5 +48,5 @@ function bindSwipe(root){root.querySelectorAll('.item[data-id] .in').forEach(el=
 
 /* ---------- confirm dialog ---------- */
 // Confirm sheet. o.safe uses a normal button for actions that don't delete anything.
-function ask(msg,yes,label='Erase',o={}){openSheet(`<h2>${esc(o.title||'Are you sure?')}</h2><p>${esc(msg)}</p><div class="g2"><button class="btn ghost" data-act="close">${esc(o.no||'Cancel')}</button><button class="btn" id="askYes" ${o.safe?'':'style="background:var(--danger)"'}>${esc(label)}</button></div>`);$('#askYes').onclick=()=>{closeSheet();yes()}}
+function ask(msg,yes,label='Erase',o={}){openSheet(`<h2>${esc(o.title||'Are you sure?')}</h2><p>${esc(msg)}</p><div class="g2"><button class="btn ghost" data-act="close">${esc(o.no||'Cancel')}</button><button class="btn${o.safe?'':' danger'}" id="askYes">${esc(label)}</button></div>`);askFn=yes}
 

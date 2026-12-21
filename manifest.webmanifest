@@ -1,6 +1,6 @@
 {
-  "name": "Pulse fitness",
-  "short_name": "Pulse",
+  "name": "Pulse Fitness",
+  "short_name": "Fitness",
   "description": "Workouts, meal plans, streaks and goals in one simple app.",
   "start_url": "./#today",
   "scope": "./",

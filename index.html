@@ -2,15 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Content Security Policy: only this site's own scripts run. Inline styles are allowed (the apps set colours and sizes inline). See docs/security.md. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://world.openfoodfacts.org; media-src 'self' blob: mediastream:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Pulse: workouts, meals and habits</title>
+<title>Pulse Fitness: workouts, meals and habits</title>
 <meta name="claude:search" content="Pulse is a mobile fitness and nutrition tracker. You log workouts with a guided set-by-set session and rest timer, log meals or apply a ready-made meal plan, and watch streaks, goals and progress charts grow. It looks like a native phone app with a coral header, rings, bottom tabs and smooth animations. A short setup builds personal calorie and protein targets and a weekly plan. Includes exercise guides, timers, food search and barcode scan, water and habits, workout history, and lb or kg units. Similar to a workout log, calorie counter or habit tracker.">
 <meta name="description" content="Free workout and meal planner for your phone. Get a personal plan in under a minute, then build streaks, hit goals and watch your progress grow. No sign-up.">
 <link rel="canonical" href="https://nchain85-boop.github.io/pulse-fitness/">
 <!-- Link previews (WhatsApp, iMessage, Facebook, X, Slack). Keep og:image an absolute URL under 300 KB. -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Pulse">
-<meta property="og:title" content="Pulse: your fitness plan in under a minute">
+<meta property="og:title" content="Pulse Fitness: your fitness plan in under a minute">
 <meta property="og:description" content="Workouts, meal plans, streaks and goals in one free app. No sign-up, works right in your phone browser.">
 <meta property="og:url" content="https://nchain85-boop.github.io/pulse-fitness/">
 <meta property="og:image" content="https://nchain85-boop.github.io/pulse-fitness/icons/og-image.jpg">
@@ -20,12 +22,12 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Pulse app showing today's calories, protein and a suggested dumbbell workout">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Pulse: your fitness plan in under a minute">
+<meta name="twitter:title" content="Pulse Fitness: your fitness plan in under a minute">
 <meta name="twitter:description" content="Workouts, meal plans, streaks and goals in one free app. No sign-up, works right in your phone browser.">
 <meta name="twitter:image" content="https://nchain85-boop.github.io/pulse-fitness/icons/og-image.jpg">
 <meta name="twitter:image:alt" content="Pulse app showing today's calories, protein and a suggested dumbbell workout">
-<meta name="apple-mobile-web-app-title" content="Pulse">
-<meta name="application-name" content="Pulse">
+<meta name="apple-mobile-web-app-title" content="Pulse Fitness">
+<meta name="application-name" content="Pulse Fitness">
 <meta name="theme-color" content="#ff5a36">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -34,14 +36,14 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preload" href="fonts/outfit-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/app.css?v=16">
+<link rel="stylesheet" href="css/app.css?v=18">
 </head>
 <body>
 <div class="app">
   <header class="top">
     <div class="row">
       <div><h1 id="title">Today</h1><p id="sub">Let's move.</p></div>
-      <div class="flame press" id="flame" title="Share your streak" role="button" tabindex="0" aria-label="Day streak. Share it" data-share="streak" style="cursor:pointer"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3-1-3 0-6 1-9.5z"/></svg><span id="streakN">0</span></div>
+      <button type="button" class="flame press" id="flame" title="Share your streak" aria-label="Day streak. Share it" data-share="streak"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3-1-3 0-6 1-9.5z"/></svg><span id="streakN">0</span></button>
     </div>
   </header>
   <main>
@@ -61,20 +63,20 @@
 <div class="sess" id="sess" role="dialog" aria-modal="true" aria-label="Workout session"></div>
 <div class="rest" id="rest" role="timer" aria-label="Rest timer"><div style="flex:1"><div style="font-size:13px;opacity:.85">Rest</div><b id="restT">1:00</b></div><button id="restPlus" aria-label="Add 15 seconds">+15s</button><button id="restSkip">Skip rest</button></div>
 <div class="sheet-bg" id="sheetBg"></div>
-<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Details"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastT"></span><button id="toastU" hidden>Undo</button></div>
-<canvas id="fx"></canvas>
+<canvas id="fx" aria-hidden="true"></canvas>
 
-<script src="js/family.js?v=16"></script>
-<script src="js/foods.js?v=16"></script>
-<script src="js/core.js?v=16"></script>
-<script src="js/plan.js?v=16"></script>
-<script src="js/ux.js?v=16"></script>
-<script src="js/views.js?v=16"></script>
-<script src="js/progress.js?v=16"></script>
-<script src="js/tools.js?v=16"></script>
-<script src="js/features.js?v=16"></script>
-<script src="js/fx.js?v=16"></script>
-<script src="js/app.js?v=16"></script>
+<script src="js/family.js?v=18"></script>
+<script src="js/foods.js?v=18"></script>
+<script src="js/core.js?v=18"></script>
+<script src="js/plan.js?v=18"></script>
+<script src="js/ux.js?v=18"></script>
+<script src="js/views.js?v=18"></script>
+<script src="js/progress.js?v=18"></script>
+<script src="js/tools.js?v=18"></script>
+<script src="js/features.js?v=18"></script>
+<script src="js/fx.js?v=18"></script>
+<script src="js/app.js?v=18"></script>
 </body>
 </html>

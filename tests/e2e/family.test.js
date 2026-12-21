@@ -33,7 +33,7 @@ test('Today shows Rest and Money, insights, and Pulse shares training days',asyn
     await load(page,base,ME(),{'pulse-family.v1':JSON.stringify({v:1,apps:{'pulse-rest':{line:'Slept 8h 00m · on schedule',days:restDays,updated:new Date('2026-12-19T08:00').toISOString()}}})});
     const t=await page.locator('#v-today').innerText();
     assert.match(t,/Across Pulse/);assert.match(t,/Slept 8h 00m/);assert.match(t,/Try it for spending and bills/);
-    assert.match(t,/You sleep 1h 0m longer after days you train/);
+    assert.match(t,/nights after a training day have been about 1h 0m longer/);
     const mine=await page.evaluate(()=>JSON.parse(localStorage.getItem('pulse-family.v1')).apps.pulse);
     assert.equal(mine.days[day(2)].trained,1);assert.equal(mine.from,day(16));assert.match(mine.line,/of 3 workouts this week/);
     await page.click('#tabs [data-tab=you]');await page.waitForTimeout(300);
@@ -48,6 +48,6 @@ test('sample data is not shared and a family backup restores every app',async()=
     await load(page,base,null);
     assert.equal(await page.evaluate(()=>!!JSON.parse(localStorage.getItem('pulse-family.v1')||'{"apps":{}}').apps.pulse),false);
     await page.evaluate(()=>restoreText(JSON.stringify({app:'pulse-family',v:1,apps:{pulse:{settings:{},sessions:[]},'pulse-rest':{entries:[]}}})));
-    assert.match(await page.locator('#sheet').innerText(),/Pulse, Pulse Rest/);
+    assert.match(await page.locator('#sheet').innerText(),/Pulse Fitness, Pulse Rest/);
   }finally{await browser.close()}
 });
