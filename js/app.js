@@ -134,7 +134,7 @@ document.addEventListener('click',e=>{
     case 'discard':closeSheet();break;
     case 'quit':ask('Leave this workout? Sets you ticked will not be saved.',closeSession,'Leave');break;
     case 'finish':finishWorkout();break;
-    case 'customFood':{const n=$('#cName').value.trim(),k=+$('#cK').value,er=$('#cErr');if(!n||$('#cK').value===''||!(k>=0)){er.textContent=!n?'Add a name for the food.':'Enter the calories (0 or more).';break}er.textContent='';addFood({name:n,kcal:k,p:+$('#cP').value||0,c:+$('#cC').value||0,f:0});$('#cName').value=$('#cK').value=$('#cP').value=$('#cC').value='';break}
+    case 'customFood':{const n=$('#cName').value.trim(),k=+$('#cK').value,er=$('#cErr'),bad=foodCheck(k,+$('#cP').value||0,+$('#cC').value||0,0);if(!n||$('#cK').value===''||bad){er.textContent=!n?'Add a name for the food.':bad||'Enter the calories (0 or more).';break}er.textContent='';addFood({name:n,kcal:k,p:+$('#cP').value||0,c:+$('#cC').value||0,f:0});$('#cName').value=$('#cK').value=$('#cP').value=$('#cC').value='';break}
     case 'saveBuild':saveBuild();break;
     case 'saveGoals':{const G=S.settings,P=S.profile,minor=P&&+P.age<18,er=$('#gErr'),fail=m=>{er.textContent=m};
       G.name=$('#gName').value.trim().slice(0,30);
@@ -146,7 +146,9 @@ document.addEventListener('click',e=>{
       save();vib(10);closeSheet();toast('Targets saved');render();break}
     case 'logWeight':if(logWeight($('#wIn').value))$('#wIn').value='';break;
     case 'logWeightSheet':if(logWeight($('#wSheet').value))closeSheet();break;
-    case 'saveFile':saveBackupFile();break;
+    case 'saveFile':backupSheet();break;
+    case 'backupGo':backupGo();break;
+    case 'backupFamilyGo':backupFamilyGo();break;
     case 'backupFamily':backupFamily();break;
     case 'install':doInstall();break;
     case 'customToday':customSheet();break;
@@ -221,8 +223,8 @@ function obNext(){obClearAuto();if(!obValid()){ob.tried=true;obRefresh();const h
 function aboutField(id,k,label,val,mode,errFor){return `<label class="f">${label}<input id="${id}" ${k.startsWith('i:')?`data-obi="${k.slice(2)}"`:`data-ob="${k}"`} data-errfor="${errFor}" type="number" inputmode="${mode}" value="${val}" aria-describedby="err-${errFor}" autocomplete="off"></label>`}
 function rOb(){
   const a=ob.a,st=ob.step,w=$('#obw');
-  if(st===0){w.innerHTML=`<div class="hello step"><div class="brand"><div class="logo" aria-hidden="true">${icon.flame}</div><div><b class="bname">Pulse</b><span>Workouts, meals and habits</span></div></div><h2>Your fitness plan in under a minute.</h2><p class="lead" style="margin:0">Answer 6 quick questions. Pulse builds a weekly workout and meal plan around you, with safe calorie and protein targets.</p>
-    <ul class="ticks"><li>${icon.check}Free, no account, no ads</li><li>${icon.check}Workouts for gym, home or no equipment</li><li>${icon.check}Your data stays on this phone</li></ul></div>
+  if(st===0){w.innerHTML=`<div class="hello step"><div class="brand"><div class="logo" aria-hidden="true">${icon.flame}</div><div><b class="bname">Pulse Fitness</b><span>Workouts, meals and habits</span></div></div><h2>Your fitness plan in under a minute.</h2><p class="lead" style="margin:0">Answer 6 quick questions. Pulse builds a weekly workout and meal plan around you, with safe calorie and protein targets.</p>
+    <ul class="ticks"><li>${icon.check}Free, no account, no ads</li><li>${icon.check}Workouts for gym, home or no equipment</li><li>${icon.check}Your logs stay on this phone</li></ul></div>
     <div class="foot"><button class="btn wide" data-obnext>Build my plan</button><button class="link" data-obskip>Look around with sample data</button></div>`;focusLayer($('#ob'));return}
   if(st===OBN){
     w.innerHTML=`<div class="building" role="status"><div class="spin"></div><h2 style="font-size:26px">Building your plan…</h2><p class="muted" id="bmsg">Working out your energy needs</p></div>`;

@@ -132,7 +132,7 @@ async function drawCard(kind,o){
   x.fillStyle='#fff';
   // logo
   x.save();x.translate(90,90);x.fillStyle='rgba(255,255,255,.22)';rr(x,0,0,96,96,28);x.fill();x.fillStyle='#fff';x.translate(48,50);x.scale(2.6,2.6);x.translate(-12,-12);x.fill(new Path2D('M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3-1-3 0-6 1-9.5z'));x.restore();
-  x.font=F(700,52);x.fillText('Pulse',210,155);
+  x.font=F(700,52);x.fillText('Pulse Fitness',210,155);
   let y=330;
   const big=(t,sz=128)=>{x.font=F(800,sz);wrap(x,t,90,y,W-180,sz*1.02).forEach(l=>{x.fillText(l,90,y);y+=sz*1.02})};
   const sub=t=>{x.font=F(500,44);x.globalAlpha=.9;x.fillText(t,90,y);x.globalAlpha=1;y+=70};

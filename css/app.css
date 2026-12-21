@@ -32,7 +32,7 @@ header.top .row{display:flex;justify-content:space-between;align-items:center;ga
 header.top h1{font-size:34px;font-weight:800;letter-spacing:-.02em}
 h2{letter-spacing:-.01em}
 header.top p{margin:4px 0 0;opacity:.9;font-size:15px}
-.flame{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.2);padding:8px 14px;border-radius:99px;font:700 18px Outfit}
+.flame{border:0;color:inherit;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.2);padding:8px 14px;border-radius:99px;font:700 18px Outfit}
 .flame svg{width:22px;height:22px;transition:transform .6s cubic-bezier(.3,1.6,.5,1),color .4s}
 .flame.t1 svg{color:#ffe066}.flame.t2 svg{color:#ffd43b;filter:drop-shadow(0 0 6px #ffd43b)}.flame.t3 svg{color:#e7f5ff;filter:drop-shadow(0 0 8px #74c0fc)}
 .flame.lit svg{animation:flick 1.4s ease-in-out infinite}
@@ -87,7 +87,7 @@ body[data-mode=dark] .ring .fg,body[data-mode=dark] .rings circle.fg{filter:drop
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .meal{margin-bottom:4px}
 .meal-h{display:flex;justify-content:space-between;align-items:center;margin:6px 0}
-.meal-h h3{font-size:17px}
+.meal-h h3,.meal-h .h3{font-size:17px}
 .item{position:relative;overflow:hidden;border-radius:14px;margin-bottom:6px;background:#e5484d}
 .item .in{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;background:var(--soft);touch-action:pan-y;position:relative;z-index:1;transition:transform .25s}
 .item .in.drag{transition:none}
@@ -384,7 +384,7 @@ html,body{overscroll-behavior-y:none}
 .dots{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .dots .dot{width:auto;height:auto;aspect-ratio:1;max-width:44px}
 .meal-h{gap:8px}
-.meal-h h3{white-space:nowrap;margin:0}
+.meal-h h3,.meal-h .h3{white-space:nowrap;margin:0}
 .meal-h .mbtns{gap:6px;flex-wrap:nowrap}
 .meal-h .btn.sm{padding:8px 12px}
 .water .row2{flex-wrap:nowrap;gap:6px}
@@ -571,3 +571,5 @@ header.top[data-tod=night]::after{display:none}
 .family .fam-ic{width:48px;height:48px;border-radius:14px;flex:none;display:grid;place-items:center;color:#fff4d6;background:linear-gradient(160deg,#2e2a8c,#7c4dd6)}
 .family .fam-ic svg{width:26px;height:26px}
 .family a.btn{display:inline-flex;align-items:center;text-decoration:none}
+
+.btn.danger{background:var(--danger)}

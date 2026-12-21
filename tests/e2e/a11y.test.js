@@ -6,7 +6,7 @@ const AXE=require.resolve('axe-core/axe.min.js');
 let srv,base;
 test.before(async()=>{srv=await serve(0);base='http://127.0.0.1:'+srv.address().port});
 test.after(()=>srv.close());
-async function withPage(o,fn){const r=await open(o);try{await fn(r)}finally{await r.browser.close()}}
+async function withPage(o,fn){const r=await open({...o,bypassCSP:true});try{await fn(r)}finally{await r.browser.close()}}
 const S0={v:2,started:'2026-11-01',settings:{name:'Sam',kcal:2200,protein:150,weekly:3,targetWeight:80,unit:'kg',water:2500},profile:{goal:'muscle',sex:'m',age:35,height:180,weight:82,act:1.375,days:3,equip:'gym',diet:'bal'},plan:{days:['upper',null,'legs',null,'full',null,null],diet:'bal',start:'2026-11-02'},custom:[],sessions:[{id:'a',date:'2026-12-16',name:'Leg day',tid:'legs',dur:2400,sets:4,vol:900,ex:[{n:'Back squat',sets:[{r:6,kg:60}]}]}],food:[{id:'f',date:'2026-12-18',meal:'Lunch',name:'Apple, medium',kcal:95,p:0,c:25,f:0}],weights:[{date:'2026-12-10',kg:82.4},{date:'2026-12-17',kg:82}],prs:{'Back squat':{k:'kg',v:60,date:'2026-12-16'}},best:2,demo:false,obSkipped:true};
 async function axe(page,label){
   await page.addScriptTag({path:AXE});
@@ -46,4 +46,15 @@ test('numbers are read as real values, not digit reels',()=>withPage({now:'2026-
   await load(page,base,S0);await page.waitForTimeout(600);
   const t=await page.evaluate(()=>{const b=document.querySelector('#v-today .rings .mid b');return {vh:b.querySelector('.vh')?.textContent,hidden:b.querySelector('.odw')?.getAttribute('aria-hidden')}});
   assert.equal(t.vh,'2,105');assert.equal(t.hidden,'true');
+}));
+
+// Stricter pass added after the Dec 2026 audit: best-practice rules at every impact level (including the
+// "region" landmark rule) on every tab, and every icon either labelled (role="img") or hidden from screen readers.
+test('axe best practice on every tab; every svg labelled or hidden',()=>withPage({now:'2026-12-19T10:00:00',reducedMotion:true},async({page})=>{
+  await load(page,base,S0);
+  for(const t of ['today','train','eat','progress','you']){await page.click(`#tabs [data-tab=${t}]`);await page.waitForTimeout(250);await page.addScriptTag({path:AXE});
+    const r=await page.evaluate(async()=>(await axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa','best-practice'],resultTypes:['violations']})).violations.map(v=>v.impact+' '+v.id+': '+v.nodes.slice(0,2).map(n=>n.target.join(' ')).join(' | ')));
+    assert.deepEqual(r,[],t);
+    const bare=await page.evaluate(()=>[...document.querySelectorAll('svg')].filter(s=>s.getAttribute('role')!=='img'&&!s.closest('[aria-hidden=true]')&&s.getClientRects().length).map(s=>s.parentElement.outerHTML.slice(0,80)));
+    assert.deepEqual(bare,[],t+': unlabelled svg')}
 }));
