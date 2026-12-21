@@ -187,3 +187,16 @@ test('K: one-tap meal from the plan, edit it, and a 15-minute workout logs as th
   assert.match(await page.locator('#sheet').innerText(),/First workout done|Short on time/);
   assert.deepEqual(errors,[]);
 }));
+test('rolling numbers keep full digit width when they start inside a scaled-up card',()=>withPage({now:NOW},async({page})=>{
+  await load(page,base,null);
+  const r=await page.evaluate(async()=>{
+    const k=document.createElement('div');k.className='kpi';k.style.transform='scale(.4)';
+    const b=document.createElement('b');k.appendChild(b);document.body.appendChild(k);
+    countUp(b,15);await new Promise(res=>setTimeout(res,100));k.style.transform='';
+    const ref=document.createElement('b');ref.style.cssText='display:inline-block;font:800 26px Outfit';ref.textContent='5';k.appendChild(ref);
+    const ods=[...b.querySelectorAll('.od')].map(o=>parseFloat(o.style.width));
+    return {ods,ref:ref.offsetWidth};
+  });
+  assert.equal(r.ods.length,2);
+  for(const w of r.ods)assert.ok(w>r.ref*0.6,`digit box ${w}px is clipped (a "5" is ${r.ref}px)`);
+}));
